@@ -82,5 +82,7 @@
       try { localStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ }
     });
   }
-  start();
+  // after the page has painted: the mascot is a nice-to-have, never a reason to load slowly
+  if (document.readyState === 'complete') setTimeout(start, 1200);
+  else addEventListener('load', () => setTimeout(start, 1200), { once: true });
 </script>

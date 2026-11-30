@@ -137,9 +137,10 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
       }
       @keyframes streaks { to { transform: translate3d(-330px, 140px, 0); } }
       /* soft glows that sway with scroll (moved by the script below, only while scrolling) */
-      .amb-glow { position: absolute; width: 55vw; height: 55vw; border-radius: 50%; filter: blur(90px); opacity: 0.16; }
-      .amb-glow.a { background: var(--pink); left: -18vw; top: 20vh; will-change: transform; }
-      .amb-glow.b { background: var(--teal); right: -20vw; top: 60vh; opacity: 0.11; will-change: transform; }
+      /* soft glow as a radial gradient: looks like a big blur, costs almost nothing to paint */
+      .amb-glow { position: absolute; width: 75vw; height: 75vw; border-radius: 50%; opacity: 0.16; }
+      .amb-glow.a { background: radial-gradient(closest-side, var(--pink), transparent); left: -28vw; top: 10vh; will-change: transform; }
+      .amb-glow.b { background: radial-gradient(closest-side, var(--teal), transparent); right: -30vw; top: 50vh; opacity: 0.11; will-change: transform; }
       @media (prefers-reduced-motion: reduce) { .amb-floor, .amb-streaks { animation: none; } }
 
       .asphalt {
