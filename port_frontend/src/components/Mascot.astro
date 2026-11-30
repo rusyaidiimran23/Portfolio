@@ -20,7 +20,7 @@
   }
   .m-bubble::after { content: ''; position: absolute; right: 38px; bottom: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #f3f3f5; }
   .m-bubble[hidden] { display: none; }
-  .m-x { pointer-events: auto; position: absolute; right: 0; bottom: 4px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
+  .m-x { pointer-events: auto; position: absolute; right: -4px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
     background: #0c0c11; color: var(--muted); font-size: 0.65rem; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
   .mascot:hover .m-x, .m-x:focus-visible { opacity: 1; }
   @media (max-width: 600px) { .m-body :global(svg) { width: 68px; } .m-x { opacity: 0.8; } }
@@ -52,6 +52,7 @@
     if (!chief) return;
     box.hidden = false;
     const blob = new Blob2D(document.getElementById('m-body')!, chief.look, 76, { line: 0.5, shade: true, fps: 30 }); // small, thin-line, shaded
+    blob.svg.setAttribute('aria-hidden', 'true'); blob.svg.removeAttribute('role'); // the button's label names it
     addEventListener('pointermove', (e) => blob.lookAt(e.clientX, e.clientY), { passive: true });
 
     let hideT = 0;

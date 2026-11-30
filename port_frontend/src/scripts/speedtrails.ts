@@ -6,7 +6,8 @@ type Streak = { x: number; y: number; len: number; v: number; w: number; c: stri
 const COLORS = ['#ff2bd6', '#ffb000', '#00d2be', '#e10600', '#b14cff', '#5ff7ff'];
 
 export function speedTrails() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // skip on touch devices (save their battery) and for reduced motion
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(pointer: coarse)').matches) return;
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', zIndex: '1', pointerEvents: 'none' });
@@ -36,6 +37,8 @@ export function speedTrails() {
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     if (document.hidden) { prev = now; return; }
+    // idle (not scrolling): a calm drift at ~20 fps is plenty
+    if (speed < 0.02 && now - prev < 48) return;
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     speed *= Math.pow(0.04, dt);              // eases off in about a second
     const k = speed, drift = dyAcc * 0.35; dyAcc = 0;

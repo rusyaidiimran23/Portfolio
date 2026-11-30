@@ -605,7 +605,7 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
     background: conic-gradient(#efefef 25%, #0a0a0c 0 50%, #efefef 0 75%, #0a0a0c 0) 0 0 / 28px 28px;
     opacity: 0.85;
   }
-  .built a { color: #c9c9d2; }
+  .built a { color: #c9c9d2; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #4a4a55; } /* not by colour alone */
   .built a:hover { color: #fff; }
   .st-link i { display: inline-block; width: 7px; height: 7px; margin-right: 0.35rem; border-radius: 50%; background: #3a3a46; vertical-align: 1px; }
   .st-link i.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
@@ -642,7 +642,8 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
 
   initBlueprint(); // reveal-on-scroll
   scrollFx();      // scroll choreography (titles, wipes, parallax, hero exit)
-  speedTrails();   // night-race light trails that react to scroll speed
+  // night-race light trails, started once the page has settled so they don't slow the first load
+  addEventListener('load', () => setTimeout(speedTrails, 1500), { once: true });
   smoothScroll();  // eased wheel scrolling so every scroll-driven effect glides
   document.getElementById('year')!.textContent = String(new Date().getFullYear());
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

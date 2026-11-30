@@ -41,7 +41,9 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700&display=swap" />
+    <!-- fonts load without blocking the first paint (system fonts show until they arrive) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700&display=swap" /></noscript>
   </head>
   <body>
     <!-- Race chrome: shift lights that react to scroll speed + asphalt/sunset ground -->
@@ -134,10 +136,10 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
         mask-image: radial-gradient(70% 60% at 50% 50%, #000, transparent 85%);
       }
       @keyframes streaks { to { transform: translate3d(-330px, 140px, 0); } }
-      /* soft glows that sway with scroll (--g1/--g2 set by the script below) */
+      /* soft glows that sway with scroll (moved by the script below, only while scrolling) */
       .amb-glow { position: absolute; width: 55vw; height: 55vw; border-radius: 50%; filter: blur(90px); opacity: 0.16; }
-      .amb-glow.a { background: var(--pink); left: -18vw; top: 20vh; transform: translate3d(0, var(--g1, 0px), 0); }
-      .amb-glow.b { background: var(--teal); right: -20vw; top: 60vh; transform: translate3d(0, var(--g2, 0px), 0); opacity: 0.11; }
+      .amb-glow.a { background: var(--pink); left: -18vw; top: 20vh; will-change: transform; }
+      .amb-glow.b { background: var(--teal); right: -20vw; top: 60vh; opacity: 0.11; will-change: transform; }
       @media (prefers-reduced-motion: reduce) { .amb-floor, .amb-streaks { animation: none; } }
 
       .asphalt {
@@ -244,8 +246,10 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
       const revs = document.getElementById('revs');
       const leds = revs ? Array.from(revs.children) : [];
       const MAX = 342, GEAR_SPAN = MAX / 8;
-      let lastY = window.scrollY, lastT = performance.now(), v = 0;
+      const glowA = document.querySelector<HTMLElement>('.amb-glow.a'), glowB = document.querySelector<HTMLElement>('.amb-glow.b');
+      let lastY = window.scrollY, lastT = performance.now(), v = 0, running = false, lastLit = -1;
 
+      // runs only while you scroll and while the revs coast down, then sleeps until the next scroll
       const tick = () => {
         const now = performance.now();
         const dt = Math.max(now - lastT, 1) / 1000;
@@ -257,15 +261,18 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
         const g = kmh < 4 ? 0 : Math.min(8, 1 + Math.floor(kmh / GEAR_SPAN));
         const frac = g === 0 ? 0 : g === 8 ? kmh / MAX : (kmh % GEAR_SPAN) / GEAR_SPAN;
         const lit = Math.round(frac * leds.length);
-        leds.forEach((el, i) => el.classList.toggle('on', i < lit));
+        if (lit !== lastLit) { leds.forEach((el, i) => el.classList.toggle('on', i < lit)); lastLit = lit; }
         revs?.classList.toggle('limiter', kmh > MAX - 6);
         // ambient glows sway smoothly up and down as you scroll (no jumps on long pages)
         const sy = window.scrollY;
-        document.documentElement.style.setProperty('--g1', `${(Math.sin(sy / 900) * 160).toFixed(1)}px`);
-        document.documentElement.style.setProperty('--g2', `${(Math.cos(sy / 1200) * 200).toFixed(1)}px`);
+        if (glowA) glowA.style.transform = `translate3d(0, ${(Math.sin(sy / 900) * 160).toFixed(1)}px, 0)`;
+        if (glowB) glowB.style.transform = `translate3d(0, ${(Math.cos(sy / 1200) * 200).toFixed(1)}px, 0)`;
+        if (inst < 1 && v < 2) { running = false; return; } // settled: stop until the next scroll
         requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+      const wake = () => { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(tick); } };
+      addEventListener('scroll', wake, { passive: true });
+      wake();
     </script>
   </body>
 </html>
