@@ -37,6 +37,7 @@ from pydantic import BaseModel, field_validator
 
 from .data import CONTENT
 from . import crew, game, garage_store, mailer, stats, telegram_bot, todo, track_view
+from . import status as uptime  # 'status' is taken by fastapi's status codes
 
 # --- config -----------------------------------------------------------------
 # Change the garage password by setting GARAGE_PASSWORD in the environment.
@@ -184,6 +185,18 @@ def auth(login: Login) -> dict:
             detail="Wrong password.",
         )
     return {"token": make_token()}
+
+
+# --- public status page: health checks every few minutes, uptime, Lighthouse -------
+
+@app.on_event("startup")
+def _start_status() -> None:
+    uptime.start()
+
+
+@app.get("/api/status")
+def get_status() -> dict:
+    return uptime.report()
 
 
 # --- mascot crew: designed in the Garage, shown on the public site ---------------

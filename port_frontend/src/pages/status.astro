@@ -1,0 +1,158 @@
+---
+// Public status page ("ops proof"): live health checks with 90-day uptime bars, the last
+// deploy, Lighthouse scores and what the site is built with. Data: /api/status + /build.json.
+import Base from '../layouts/Base.astro';
+import SubNav from '../components/SubNav.astro';
+const STACK: [string, string][] = [
+  ['Astro', 'Static site, zero JS by default'], ['TypeScript', 'All the page scripts'], ['three.js', 'The 3D hero'],
+  ['Canvas 2D', 'LED boards, maps, speed trails'], ['FastAPI', 'API, Garage, contact, stats'], ['SQLite', 'Stats, scores, uptime'],
+  ['Caddy', 'HTTPS + reverse proxy'], ['DigitalOcean', '1 vCPU / 512 MB droplet, Singapore'], ['Gemini', 'Track Day coach'],
+  ['Telegram Bot API', 'Session uploads'], ['Resend', 'Contact form email'], ['Lighthouse', 'Audited on every deploy'],
+];
+---
+<Base title="Status — Rusyaidi Yeng" description="Live status, uptime and Lighthouse scores for rusyaidi.is-a.dev.">
+  <SubNav />
+  <main class="wrap stp">
+    <header class="st-top">
+      <div><p class="eyebrow">Race control</p><h1 class="display">Status</h1></div>
+      <div class="st-flag" id="st-flag" data-s="wait"><i></i><span id="st-flag-t">Checking…</span></div>
+    </header>
+
+    <section class="st-checks" id="st-checks" aria-label="Health checks"></section>
+    <p class="st-note mono" id="st-note"></p>
+
+    <div class="st-grid">
+      <section class="st-card" aria-label="Lighthouse scores">
+        <p class="eyebrow">Lighthouse</p>
+        <div id="st-lh"><p class="mono st-dim">No scores yet: they're recorded on each deploy.</p></div>
+      </section>
+      <section class="st-card" aria-label="Last deploy">
+        <p class="eyebrow">Last deploy</p>
+        <dl class="st-dl mono" id="st-build"><div><dt>Build</dt><dd>—</dd></div></dl>
+      </section>
+    </div>
+
+    <section class="st-card st-stack" aria-label="Built with">
+      <p class="eyebrow">Built with</p>
+      <ul>{STACK.map(([n, w]) => <li><b>{n}</b><span>{w}</span></li>)}</ul>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .stp { position: relative; z-index: 2; padding: 6.5rem 0 4rem; }
+  .st-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .st-top h1 { margin: 0.3rem 0 0; font-size: clamp(2.4rem, 6vw, 4rem); font-style: italic; text-transform: uppercase; }
+  /* the flag: green = all running, amber = something optional is off, red = down */
+  .st-flag { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 1rem; border: 1px solid #1c1c24; background: #0b0b10; font: italic 900 1rem var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+  .st-flag i { width: 34px; height: 22px; background: var(--k, #3a3a46); box-shadow: 0 0 18px -2px var(--k, transparent); }
+  .st-flag[data-s='ok'] { --k: var(--green); }
+  .st-flag[data-s='degraded'] { --k: var(--amber); }
+  .st-flag[data-s='down'] { --k: var(--f1red); }
+  .st-flag[data-s='ok'] i { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+
+  .st-checks { display: grid; gap: 0.5rem; }
+  .st-checks :global(.ck) { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.3rem 0.9rem; align-items: center; padding: 0.9rem 1.1rem; background: linear-gradient(180deg, #0d0d12, #08080b); border: 1px solid #1c1c24; }
+  .st-checks :global(.dot) { width: 12px; height: 12px; border-radius: 50%; background: #3a3a46; }
+  .st-checks :global(.ok .dot) { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .st-checks :global(.bad .dot) { background: var(--f1red); box-shadow: 0 0 10px var(--f1red); }
+  .st-checks :global(.ck b) { font: italic 900 1.05rem var(--display); text-transform: uppercase; color: #fff; }
+  .st-checks :global(.ck .what) { display: block; font-size: 0.82rem; color: #8b8b98; }
+  .st-checks :global(.ck .right) { text-align: right; font: 0.72rem var(--mono); color: #a5a5b2; }
+  .st-checks :global(.ck .right strong) { display: block; font: 1rem var(--lcd); color: var(--green); }
+  .st-checks :global(.bad .right strong) { color: var(--f1red); }
+  /* 90 days of uptime: one bar per day */
+  .st-checks :global(.bars) { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; height: 26px; }
+  .st-checks :global(.bars i) { background: #1b1c23; border-radius: 1px; }
+  .st-checks :global(.bars i.g) { background: var(--green); opacity: 0.8; }
+  .st-checks :global(.bars i.a) { background: var(--amber); }
+  .st-checks :global(.bars i.r) { background: var(--f1red); }
+  .st-checks :global(.ax) { grid-column: 2 / -1; display: flex; justify-content: space-between; font: 0.6rem var(--mono); color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+  .st-note { margin: 0.7rem 0 0; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--muted); }
+
+  .st-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; margin-top: 2rem; }
+  .st-card { padding: 1.2rem 1.3rem; background: linear-gradient(180deg, #0d0d12, #08080b); border: 1px solid #1c1c24; }
+  .st-dim { color: var(--muted); font-size: 0.78rem; }
+  .st-card :global(.lh) { display: grid; gap: 0.9rem; margin-top: 0.8rem; }
+  .st-card :global(.lh-row) { display: grid; grid-template-columns: 5.2rem repeat(4, minmax(0, 1fr)); gap: 0.6rem; align-items: center; }
+  .st-card :global(.lh-row > span) { font: 0.66rem var(--mono); letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
+  .st-card :global(.gauge) { display: grid; justify-items: center; gap: 0.3rem; }
+  .st-card :global(.gauge svg) { width: 62px; height: 62px; transform: rotate(-90deg); }
+  .st-card :global(.gauge text) { transform: rotate(90deg); transform-origin: 50% 50%; font: 700 19px var(--mono); fill: #fff; }
+  .st-card :global(.gauge em) { font: normal 0.58rem var(--mono); letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; text-align: center; }
+  .st-card :global(.lh-meta) { font: 0.66rem var(--mono); color: var(--muted); margin: 0.4rem 0 0; }
+  .st-dl { display: grid; gap: 0.7rem; margin: 0.8rem 0 0; font-size: 0.85rem; }
+  .st-dl :global(dt) { font-size: 0.58rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+  .st-dl :global(dd) { margin: 0.1rem 0 0; color: #d6d6de; }
+  .st-dl :global(a) { color: var(--teal); }
+  .st-stack { margin-top: 1rem; }
+  .st-stack ul { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.5rem; }
+  .st-stack li { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; border-left: 3px solid var(--pink); background: #0b0b10; }
+  .st-stack b { font: italic 900 0.92rem var(--display); text-transform: uppercase; color: #fff; }
+  .st-stack span { font-size: 0.8rem; color: #8b8b98; }
+  @media (max-width: 860px) {
+    .st-grid { grid-template-columns: 1fr; }
+    .st-card :global(.lh-row) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .st-card :global(.lh-row > span) { grid-column: 1 / -1; }
+    .st-checks :global(.bars) { grid-template-columns: repeat(45, minmax(0, 1fr)); }
+    .st-checks :global(.bars i:nth-child(-n + 45)) { display: none; }
+  }
+</style>
+
+<script>
+  import { API_BASE } from '../lib/api';
+
+  type Check = { name: string; label: string; what: string; ok: boolean | null; ms: number | null; note: string; checked: number | null; uptime: Record<string, number | null>; days: (number | null)[] };
+  type Scores = { performance: number; accessibility: number; bestPractices: number; seo: number; lcp?: string; cls?: string; tbt?: string };
+  type Report = { overall: 'ok' | 'degraded' | 'down'; checks: Check[]; started: number; now: number; every: number; lighthouse: { at: string; mobile: Scores; desktop: Scores } | null };
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const $ = (id: string) => document.getElementById(id)!;
+  const ago = (secs: number) => secs < 90 ? `${Math.max(1, Math.round(secs))} s ago` : secs < 5400 ? `${Math.round(secs / 60)} min ago` : secs < 172800 ? `${Math.round(secs / 3600)} h ago` : `${Math.round(secs / 86400)} days ago`;
+  const FLAG = { ok: 'All systems running', degraded: 'Running · something optional is off', down: 'Disruption' };
+
+  function gauge(v: number, label: string) {
+    const r = 26, c = 2 * Math.PI * r, col = v >= 90 ? 'var(--green)' : v >= 50 ? 'var(--amber)' : 'var(--f1red)';
+    return `<div class="gauge"><svg viewBox="0 0 62 62" aria-label="${label} ${v}"><circle cx="31" cy="31" r="${r}" fill="none" stroke="#1f1f28" stroke-width="5"/>
+      <circle cx="31" cy="31" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * v) / 100} ${c}"/>
+      <text x="31" y="38" text-anchor="middle">${v}</text></svg><em>${label}</em></div>`;
+  }
+
+  async function load() {
+    const r: Report = await fetch(`${API_BASE}/api/status`).then((x) => x.json());
+    const flag = $('st-flag');
+    flag.dataset.s = r.overall;
+    $('st-flag-t').textContent = FLAG[r.overall];
+    $('st-checks').innerHTML = r.checks.map((c) => {
+      const cls = c.ok === true ? 'ok' : c.ok === false ? 'bad' : '';
+      const up = c.uptime['30d'] ?? c.uptime['7d'] ?? c.uptime['24h'];
+      const bars = c.days.map((d) => `<i class="${d === null ? '' : d >= 0.99 ? 'g' : d >= 0.9 ? 'a' : 'r'}" title="${d === null ? 'no data' : `${(d * 100).toFixed(1)}% up`}"></i>`).join('');
+      return `<div class="ck ${cls}"><span class="dot" aria-hidden="true"></span>
+        <div><b>${esc(c.label)}</b><span class="what">${esc(c.what)}${c.note ? ` · ${esc(c.note)}` : ''}</span></div>
+        <div class="right"><strong>${up === null || up === undefined ? '—' : `${up.toFixed(up === 100 ? 0 : 2)}%`}</strong>${c.ms ? `${c.ms} ms · ` : ''}${c.checked ? ago(r.now - c.checked) : 'waiting'}</div>
+        <div class="bars" aria-label="Uptime, last 90 days">${bars}</div>
+        <div class="ax"><span>90 days ago</span><span>uptime ${c.uptime['24h'] ?? '—'}% 24 h · ${c.uptime['7d'] ?? '—'}% 7 d</span><span>today</span></div></div>`;
+    }).join('');
+    $('st-note').textContent = `Checked every ${Math.round(r.every / 60)} minutes from the server · API up for ${ago(r.now - r.started).replace(' ago', '')}`;
+    const lh = r.lighthouse;
+    if (lh) {
+      const row = (name: string, s: Scores) => `<div class="lh-row"><span>${name}</span>${gauge(s.performance, 'Performance')}${gauge(s.accessibility, 'Accessibility')}${gauge(s.bestPractices, 'Best practices')}${gauge(s.seo, 'SEO')}</div>`;
+      $('st-lh').innerHTML = `<div class="lh">${row('Mobile', lh.mobile)}${row('Desktop', lh.desktop)}</div>
+        <p class="lh-meta">Mobile LCP ${esc(lh.mobile.lcp)} · CLS ${esc(lh.mobile.cls)} · TBT ${esc(lh.mobile.tbt)} · audited ${new Date(lh.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>`;
+    }
+  }
+
+  async function build() {
+    const b = await fetch('/build.json', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (!b) { $('st-build').innerHTML = '<div><dt>Build</dt><dd>Local development</dd></div>'; return; }
+    const when = new Date(b.at);
+    $('st-build').innerHTML = `
+      <div><dt>Deployed</dt><dd>${when.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${ago((Date.now() - when.getTime()) / 1000)}</dd></div>
+      <div><dt>Commit</dt><dd><a href="https://github.com/rusyaidiimran23/Portfolio/commit/${esc(b.sha)}" target="_blank" rel="noopener">${esc(b.sha)}</a>${b.dirty ? ' (+ local changes)' : ''}</dd></div>
+      <div><dt>Host</dt><dd>DigitalOcean · Singapore · Caddy (HTTPS)</dd></div>`;
+  }
+
+  load().catch(() => { $('st-flag').dataset.s = 'down'; $('st-flag-t').textContent = 'API not answering'; });
+  build();
+  setInterval(() => load().catch(() => {}), 60_000);
+</script>

@@ -11,5 +11,8 @@
   "dependencies": {
     "astro": "^4.16.0",
     "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "lighthouse": "^12.8.2"
   }
 }

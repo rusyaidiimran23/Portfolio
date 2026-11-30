@@ -226,7 +226,9 @@ import Mascot from '../components/Mascot.astro';
     <div class="checker" aria-hidden="true"></div>
     <div class="wrap foot-inner mono">
       <span>© <span id="year"></span> RUSYAIDI YENG · CHEQUERED FLAG</span>
-      <span>ASTRO · CANVAS · FASTAPI</span>
+      <span class="built">Built with Astro · three.js · FastAPI · SQLite · Caddy · DigitalOcean
+        · <a href="/status" class="st-link"><i id="st-dot"></i>Status</a> · <a href="/cv">CV</a>
+        · <a href="https://github.com/rusyaidiimran23/Portfolio" target="_blank" rel="noopener">Source</a></span>
     </div>
   </footer>
   <Mascot />
@@ -600,6 +602,11 @@ import Mascot from '../components/Mascot.astro';
     background: conic-gradient(#efefef 25%, #0a0a0c 0 50%, #efefef 0 75%, #0a0a0c 0) 0 0 / 28px 28px;
     opacity: 0.85;
   }
+  .built a { color: #c9c9d2; }
+  .built a:hover { color: #fff; }
+  .st-link i { display: inline-block; width: 7px; height: 7px; margin-right: 0.35rem; border-radius: 50%; background: #3a3a46; vertical-align: 1px; }
+  .st-link i.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .st-link i.degraded { background: var(--amber); } .st-link i.down { background: var(--f1red); }
   .foot-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; padding: 1.6rem 0 5rem; color: var(--muted); font-size: 0.72rem; letter-spacing: 0.14em; }
 
   @media (max-width: 900px) {
@@ -882,6 +889,9 @@ import Mascot from '../components/Mascot.astro';
     if (!reduced) window.setInterval(next, 7000);
   })();
 
+
+  // footer status light (green / amber / red from /api/status)
+  fetch(`${API_BASE}/api/status`).then((r) => r.json()).then((s) => { document.getElementById('st-dot')?.classList.add(s.overall); }).catch(() => {});
 
   // --- team radio (contact form -> backend) ----------------------------------
   const form = document.getElementById('contact-form') as HTMLFormElement;
