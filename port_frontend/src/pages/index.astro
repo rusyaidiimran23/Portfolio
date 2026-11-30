@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import Mascot from '../components/Mascot.astro';
+import { getCollection } from 'astro:content';
+// case studies that get a "Read" link: finished ones on the live site, all of them in dev
+const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV || !c.data.draft).map((c) => c.slug);
 ---
 <Base title="Rusyaidi Yeng — IoT & field engineering" description="I build IoT systems end to end — from sensors and dataloggers in the field to installation, data and dashboards.">
   <!-- LIGHTS OUT intro: five reds, a held breath, then go (once per session) -->
@@ -124,7 +127,7 @@ import Mascot from '../components/Mascot.astro';
       <div><p class="eyebrow">Race results — selected work</p><h2 class="section-title display">The work</h2></div>
     </header>
 
-    <div class="tv reveal d1" id="projects" aria-label="Selected work"></div>
+    <div class="tv reveal d1" id="projects" aria-label="Selected work" data-cases={caseIds.join(',')}></div>
   </section>
 
   <!-- 02 ABOUT + SKILLS -->
@@ -848,7 +851,8 @@ import Mascot from '../components/Mascot.astro';
         host.innerHTML = '<p class="mono" style="padding:2rem;color:var(--muted)">No telemetry — start the FastAPI server to load the projects.</p>';
         return;
       }
-      tv = initTiming(host, projects as TimingProject[], { onPick: (i) => pick(i), autoMs: AUTO_MS });
+      const cases = new Set((host.dataset.cases ?? '').split(',').filter(Boolean));
+      tv = initTiming(host, projects as TimingProject[], { onPick: (i) => pick(i), autoMs: AUTO_MS, cases });
       tv.onAutoToggle(() => setAuto(!auto));
       if (mapCanvas) map = initMap(mapCanvas, projects, (i) => pick(i));
 

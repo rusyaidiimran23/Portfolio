@@ -19,7 +19,7 @@ const COMPOUNDS: [string, string][] = [['S', '#e10600'], ['M', '#ffd400'], ['H',
 /** "Live · 2 more stations coming" -> "LIVE": the short bit for the tower's gap column. */
 const short = (p: TimingProject) => (p.status?.split('·')[0].trim() || p.year || p.category || '').toUpperCase();
 
-export function initTiming(host: HTMLElement, projects: TimingProject[], opts: { onPick: (i: number) => void; autoMs: number }) {
+export function initTiming(host: HTMLElement, projects: TimingProject[], opts: { onPick: (i: number) => void; autoMs: number; cases?: Set<string> }) {
   host.innerHTML = `
     <div class="tv-tower" role="tablist" aria-label="Projects">
       <div class="tv-head"><span class="lcd-text tv-lap">LAP <b>01</b>/${two(projects.length)}</span><span class="mono">Selected work</span></div>
@@ -126,7 +126,9 @@ export function initTiming(host: HTMLElement, projects: TimingProject[], opts: {
     if (!photos.length) $('.tv-lsub').textContent = [p.client, p.location, p.year].filter(Boolean).join(' · ');
     $('.tv-status').textContent = [p.category, p.status].filter(Boolean).join('  ·  ');
     $('.tv-sum').textContent = p.summary ?? '';
-    $<HTMLAnchorElement>('.tv-read').href = `/case/${p.id}/`;
+    const read = $<HTMLAnchorElement>('.tv-read');
+    read.href = `/case/${p.id}/`;
+    read.hidden = !opts.cases?.has(p.id); // only finished case studies get a link
     $('.tv-meta').innerHTML = [['Client', p.client], ['Where', p.location], ['Year', p.year], ['Role', p.role]]
       .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('.tv-hl').innerHTML = (p.highlights ?? []).map((h) => `<li>${esc(h)}</li>`).join('');

@@ -17,7 +17,7 @@ const id = entry.slug;
 const ICON: Record<string, string> = { field: '◉', link: '≋', cloud: '▣', app: '▤', people: '◎' };
 const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).length;
 ---
-<Base title={`${id.toUpperCase()} case study — Rusyaidi Yeng`} description={d.lede}>
+<Base title={`${id.toUpperCase()} case study — Rusyaidi Yeng`} description={d.lede} noindex={d.draft}>
   <SubNav back={`/#${id}`} label="Back to the work" />
   <main class="wrap cs" id="cs" data-id={id}>
     <header class="cs-head">

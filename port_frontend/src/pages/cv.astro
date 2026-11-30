@@ -122,6 +122,9 @@ import SubNav from '../components/SubNav.astro';
 
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   // anything still starting with ✏️ is highlighted on screen so you can find what's left
+  // on the live site, entries still holding a ✏️ placeholder are left out; locally they're highlighted
+  const DEV = import.meta.env.DEV;
+  const live = <T,>(xs: T[] = []) => (DEV ? xs : xs.filter((x) => !JSON.stringify(x).includes('✏️')));
   const t = (s: unknown) => { const v = String(s ?? ''); return v.startsWith('✏️') ? `<span class="todo">${esc(v)}</span>` : esc(v); };
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const ym = (s?: string) => { if (!s) return ''; const [y, m] = s.split('-'); return m ? `${MON[Number(m) - 1]} ${y}` : y; };
@@ -138,7 +141,7 @@ import SubNav from '../components/SubNav.astro';
       cv.linkedin && `<a href="${esc(cv.linkedin)}">LinkedIn</a>`,
       s.github && s.github.replace(/\/$/, '') !== 'https://github.com' && `<a href="${esc(s.github)}">GitHub</a>`,
     ].filter(Boolean).join('<br>');
-    const jobs = (c.experience ?? []).map((j) => `
+    const jobs = live(c.experience).map((j) => `
       <div class="item"><b>${t(j.role)}</b><span class="when">${span(j.start, j.end)}</span>
         <span class="sub">${t(j.company)}${j.location ? ` · ${esc(j.location)}` : ''}</span>
         ${j.points?.length ? `<ul>${j.points.map((p) => `<li>${t(p)}</li>`).join('')}</ul>` : ''}</div>`).join('');
@@ -146,10 +149,10 @@ import SubNav from '../components/SubNav.astro';
       <div class="item"><b>${esc(p.title)}</b><span class="when">${esc(p.year || '')}</span>
         <span class="sub">${[p.client, p.role].filter(Boolean).map(esc).join(' · ')}</span>
         ${p.highlights?.length ? `<ul>${p.highlights.slice(0, 2).map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>`).join('');
-    const edu = (c.education ?? []).map((e) => `
+    const edu = live(c.education).map((e) => `
       <div class="item"><b>${t(e.qualification)}</b><span class="when">${esc([e.start, e.end].filter(Boolean).join(' – '))}</span>
         <span class="sub">${t(e.school)}${e.note ? ` · ${t(e.note)}` : ''}</span></div>`).join('');
-    const certs = (c.certs ?? []).filter((x) => (x.status ?? 'earned') !== 'planned').map((x) => `
+    const certs = live(c.certs).filter((x) => (x.status ?? 'earned') !== 'planned').map((x) => `
       <div class="item"><b>${t(x.name)}</b><span class="when">${ym(x.issued)}${x.expires ? ` – ${ym(x.expires)}` : ''}</span>
         <span class="sub">${t(x.issuer)}${x.status === 'in progress' ? ' · in progress' : ''}</span></div>`).join('');
     document.getElementById('sheet')!.innerHTML = `
@@ -209,7 +212,7 @@ import SubNav from '../components/SubNav.astro';
 
   fetch(`${API_BASE}/api/content`).then((r) => r.json()).then((c: Content) => {
     renderCV(c);
-    renderCerts(c.certs ?? []);
+    renderCerts(live(c.certs));
   }).catch(() => { document.getElementById('sheet')!.innerHTML = '<p class="mono">No telemetry: the backend is offline.</p>'; });
   document.getElementById('cv-print')!.addEventListener('click', () => print());
 </script>
