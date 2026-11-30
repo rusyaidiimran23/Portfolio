@@ -165,6 +165,76 @@ CONTENT = {
         "github": "https://github.com/",
         "email": "dubstepadiyeng@gmail.com",
     },
+
+    # ---- CV (the /cv page builds itself from everything in CONTENT) ----------
+    # ✏️ Everything in experience / education / certs below is an EXAMPLE. Replace it with
+    # your real details. Anything still starting with "✏️" shows up highlighted on /cv so
+    # you can spot what's left to fill in.
+    "cv": {
+        "headline": "IoT & Field Engineer",
+        "location": "Kuala Lumpur, Malaysia",
+        "linkedin": "",            # ✏️ e.g. "https://www.linkedin.com/in/your-name"
+    },
+    # newest first; "end": "" means current
+    "experience": [
+        {
+            "role": "✏️ Project Engineer",
+            "company": "✏️ Company name",
+            "location": "Malaysia",
+            "start": "2024-01",
+            "end": "",
+            "points": [
+                "✏️ What you own day to day, in one line",
+                "✏️ A result with a number in it",
+                "✏️ Another result or responsibility",
+            ],
+        },
+        {
+            "role": "✏️ Previous role",
+            "company": "✏️ Previous company",
+            "location": "Malaysia",
+            "start": "2022-06",
+            "end": "2023-12",
+            "points": ["✏️ One or two lines on what you did there"],
+        },
+    ],
+    "education": [
+        {
+            "school": "✏️ University name",
+            "qualification": "✏️ Bachelor of Engineering (…)",
+            "start": "2018",
+            "end": "2022",
+            "note": "",
+        },
+    ],
+    # Cert tracker. Dates are YYYY-MM. Leave "expires" empty if it never expires.
+    # status: "earned" (default), "in progress" or "planned"
+    "certs": [
+        {
+            "name": "✏️ Example: CIDB Green Card",
+            "issuer": "✏️ CIDB Malaysia",
+            "issued": "2024-03",
+            "expires": "2026-03",
+            "status": "earned",
+            "url": "",
+        },
+        {
+            "name": "✏️ Example: Campbell Scientific datalogger training",
+            "issuer": "✏️ Campbell Scientific",
+            "issued": "2025-02",
+            "expires": "",
+            "status": "earned",
+            "url": "",
+        },
+        {
+            "name": "✏️ Example: AWS Cloud Practitioner",
+            "issuer": "✏️ Amazon Web Services",
+            "issued": "2026-12",
+            "expires": "",
+            "status": "planned",
+            "url": "",
+        },
+    ],
 }
 
 # ---- PRIVATE GARAGE (behind password) -------------------------------------

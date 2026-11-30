@@ -1,0 +1,215 @@
+---
+// One-click CV, built in the browser from /api/content (port_backend/app/data.py): hero,
+// about, experience, projects, skills, education and certs. "Download PDF" prints it (A4,
+// ink-friendly). Under it, the cert tracker: certs on a timeline like a lap chart.
+import Base from '../layouts/Base.astro';
+import SubNav from '../components/SubNav.astro';
+---
+<Base title="CV — Rusyaidi Yeng" description="CV and certifications of Rusyaidi Yeng, IoT & field engineer in Malaysia.">
+  <SubNav />
+  <main class="wrap cvp">
+    <div class="cv-bar">
+      <div><p class="eyebrow">Driver card</p><h1 class="display">CV</h1></div>
+      <div class="cv-actions">
+        <span class="cv-todo mono" id="cv-todo" hidden></span>
+        <button class="btn btn-primary" id="cv-print" type="button">Download PDF ▸</button>
+      </div>
+    </div>
+
+    <!-- the paper: on screen a white sheet, printed as A4 -->
+    <article class="sheet" id="sheet" aria-live="polite"><p class="mono">Loading…</p></article>
+
+    <section class="certs" aria-label="Certification tracker">
+      <div class="cv-bar"><div><p class="eyebrow">Super licence</p><h2 class="display">Cert tracker</h2></div>
+        <p class="legend mono"><i class="s-valid"></i>Valid <i class="s-soon"></i>Renew soon <i class="s-expired"></i>Expired <i class="s-prog"></i>In progress <i class="s-planned"></i>Planned</p></div>
+      <div class="tl" id="tl"></div>
+      <ol class="cert-list" id="cert-list"></ol>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .cvp { position: relative; z-index: 2; padding: 6.5rem 0 4rem; }
+  .cv-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .cv-bar h1, .cv-bar h2 { margin: 0.3rem 0 0; font-size: clamp(2.2rem, 5vw, 3.4rem); font-style: italic; text-transform: uppercase; }
+  .cv-actions { display: flex; align-items: center; gap: 0.8rem; }
+  .cv-todo { font-size: 0.68rem; letter-spacing: 0.12em; color: #000; background: var(--amber); padding: 0.25rem 0.5rem; }
+
+  /* --- the sheet ------------------------------------------------------------------------- */
+  .sheet {
+    --ink2: #1a1a20; --mid: #55555f; --rule: #d9d9de; --acc: #e10600;
+    max-width: 860px; margin: 0 auto; padding: 2.6rem 2.8rem 2.4rem; background: #fbfbfc; color: var(--ink2);
+    font-size: 0.92rem; line-height: 1.5; box-shadow: 0 40px 90px -40px #000;
+  }
+  .sheet :global(header) { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1.5rem; border-bottom: 3px solid var(--acc); padding-bottom: 0.9rem; }
+  .sheet :global(h1) { margin: 0; font: italic 900 2.2rem/1 var(--display); text-transform: uppercase; color: #0a0a0d; }
+  .sheet :global(h1 span) { color: var(--acc); }
+  .sheet :global(.cv-head) { font-weight: 600; color: var(--mid); margin: 0.2rem 0 0; }
+  .sheet :global(.cv-contact) { grid-row: span 2; text-align: right; font: 0.78rem/1.7 var(--mono); color: var(--mid); }
+  .sheet :global(.cv-contact a) { color: var(--ink2); }
+  .sheet :global(h2) { margin: 1.3rem 0 0.5rem; font: italic 900 0.95rem var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--acc); }
+  .sheet :global(p) { margin: 0.2rem 0; }
+  .sheet :global(.item) { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: 0.45rem 0; border-top: 1px solid var(--rule); break-inside: avoid; }
+  .sheet :global(.item:first-of-type) { border-top: 0; }
+  .sheet :global(.item b) { color: #0a0a0d; }
+  .sheet :global(.when) { font: 0.75rem var(--mono); color: var(--mid); white-space: nowrap; }
+  .sheet :global(.sub) { grid-column: 1 / -1; color: var(--mid); font-size: 0.84rem; }
+  .sheet :global(ul) { grid-column: 1 / -1; margin: 0.25rem 0 0; padding-left: 1.1rem; }
+  .sheet :global(li) { margin: 0.12rem 0; }
+  .sheet :global(.skills) { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .sheet :global(.skills span) { font: 0.74rem var(--mono); padding: 0.1rem 0.45rem; border: 1px solid var(--rule); }
+  .sheet :global(.todo) { background: #fff1c2; outline: 1px dashed #d79c00; }
+  .sheet :global(.foot) { margin-top: 1.2rem; font: 0.7rem var(--mono); color: #9a9aa4; text-align: right; }
+
+  /* --- cert tracker: a lap chart, years along the bottom ------------------------------- */
+  .certs { margin-top: 4rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; font-size: 0.66rem; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin: 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 0.3rem; vertical-align: -1px; }
+  .s-valid { background: var(--green); } .s-soon { background: var(--amber); } .s-expired { background: var(--f1red); }
+  .s-prog { background: var(--teal); } .s-planned { border: 2px dashed var(--muted); }
+  .tl { position: relative; padding: 1rem 0 2.4rem; border: 1px solid #1c1c24; background: linear-gradient(180deg, #0d0d12, #08080b); overflow-x: auto; }
+  .tl :global(.tl-inner) { position: relative; min-width: 720px; margin: 0 1.2rem; }
+  .tl :global(.tl-row) { position: relative; height: 34px; }
+  .tl :global(.tl-bar) { position: absolute; top: 8px; height: 18px; display: flex; align-items: center; padding: 0 0.5rem; white-space: nowrap; overflow: visible;
+    font: italic 900 0.72rem/1 var(--display); text-transform: uppercase; color: #000; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+  .tl :global(.tl-bar.open) { clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%); }
+  .tl :global(.tl-bar span) { position: relative; z-index: 1; }
+  .tl :global(.st-valid) { background: var(--green); } .tl :global(.st-soon) { background: var(--amber); }
+  .tl :global(.st-expired) { background: var(--f1red); color: #fff; } .tl :global(.st-prog) { background: var(--teal); }
+  .tl :global(.st-planned) { background: transparent; color: var(--muted); outline: 2px dashed #3a3a46; outline-offset: -2px; clip-path: none; }
+  .tl :global(.tl-years) { position: relative; height: 1px; margin-top: 0.6rem; border-top: 1px solid #2a2a33; }
+  .tl :global(.tl-years span) { position: absolute; top: 0.35rem; transform: translateX(-50%); font: 0.66rem var(--mono); color: var(--muted); }
+  .tl :global(.tl-grid) { position: absolute; top: 0; bottom: 0; width: 1px; background: #17171e; }
+  .tl :global(.tl-now) { position: absolute; top: -0.6rem; bottom: -0.2rem; width: 2px; background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+  .tl :global(.tl-now::after) { content: 'NOW'; position: absolute; top: -1rem; left: 50%; transform: translateX(-50%); font: 0.6rem var(--mono); color: var(--pink); letter-spacing: 0.15em; }
+  .cert-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; }
+  .cert-list :global(li) { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; background: #0b0b10; border: 1px solid #17171e; border-left: 4px solid var(--k); }
+  .cert-list :global(b) { color: #f3f3f5; }
+  .cert-list :global(span) { font: 0.7rem var(--mono); color: #a5a5b2; }
+  .cert-list :global(a) { font: 0.7rem var(--mono); color: var(--teal); }
+
+  @media (max-width: 700px) {
+    .sheet { padding: 1.6rem 1.2rem; }
+    .sheet :global(header) { grid-template-columns: 1fr; }
+    .sheet :global(.cv-contact) { grid-row: auto; text-align: left; }
+  }
+
+  /* --- print: just the sheet, on A4 ------------------------------------------------------- */
+  @media print {
+    @page { size: A4; margin: 12mm 13mm; }
+    :global(html), :global(body) { background: #fff !important; }
+    :global(body > *:not(main)), :global(.ambient), :global(.leds) { display: none !important; }
+    .cvp { padding: 0; }
+    .cv-bar, .certs { display: none; }
+    .sheet { max-width: none; padding: 0; box-shadow: none; background: #fff; font-size: 10pt; }
+    .sheet :global(.todo) { background: none; outline: none; }
+    .sheet :global(a) { text-decoration: none; }
+  }
+</style>
+
+<script>
+  import { API_BASE } from '../lib/api';
+
+  type Project = { tag: string; title: string; client?: string; year?: string; role?: string; highlights?: string[] };
+  type Job = { role: string; company: string; location?: string; start: string; end?: string; points?: string[] };
+  type School = { school: string; qualification: string; start?: string; end?: string; note?: string };
+  type Cert = { name: string; issuer: string; issued: string; expires?: string; status?: string; url?: string };
+  type Content = {
+    hero: { name: string; tagline: string }; about: string; skills: string[]; projects: Project[];
+    social: { email?: string; github?: string }; cv?: { headline?: string; location?: string; linkedin?: string };
+    experience?: Job[]; education?: School[]; certs?: Cert[];
+  };
+
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // anything still starting with ✏️ is highlighted on screen so you can find what's left
+  const t = (s: unknown) => { const v = String(s ?? ''); return v.startsWith('✏️') ? `<span class="todo">${esc(v)}</span>` : esc(v); };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const ym = (s?: string) => { if (!s) return ''; const [y, m] = s.split('-'); return m ? `${MON[Number(m) - 1]} ${y}` : y; };
+  const span = (a?: string, b?: string) => `${ym(a)} – ${b ? ym(b) : 'Present'}`;
+
+  function renderCV(c: Content) {
+    const name = c.hero.name.split(' ');
+    const s = c.social, cv = c.cv ?? {};
+    const site = location.origin.replace(/^https?:\/\//, '');
+    const contact = [
+      cv.location && esc(cv.location),
+      s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`,
+      `<a href="${location.origin}">${esc(site)}</a>`,
+      cv.linkedin && `<a href="${esc(cv.linkedin)}">LinkedIn</a>`,
+      s.github && s.github.replace(/\/$/, '') !== 'https://github.com' && `<a href="${esc(s.github)}">GitHub</a>`,
+    ].filter(Boolean).join('<br>');
+    const jobs = (c.experience ?? []).map((j) => `
+      <div class="item"><b>${t(j.role)}</b><span class="when">${span(j.start, j.end)}</span>
+        <span class="sub">${t(j.company)}${j.location ? ` · ${esc(j.location)}` : ''}</span>
+        ${j.points?.length ? `<ul>${j.points.map((p) => `<li>${t(p)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+    const projects = c.projects.slice(0, 6).map((p) => `
+      <div class="item"><b>${esc(p.title)}</b><span class="when">${esc(p.year || '')}</span>
+        <span class="sub">${[p.client, p.role].filter(Boolean).map(esc).join(' · ')}</span>
+        ${p.highlights?.length ? `<ul>${p.highlights.slice(0, 2).map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+    const edu = (c.education ?? []).map((e) => `
+      <div class="item"><b>${t(e.qualification)}</b><span class="when">${esc([e.start, e.end].filter(Boolean).join(' – '))}</span>
+        <span class="sub">${t(e.school)}${e.note ? ` · ${t(e.note)}` : ''}</span></div>`).join('');
+    const certs = (c.certs ?? []).filter((x) => (x.status ?? 'earned') !== 'planned').map((x) => `
+      <div class="item"><b>${t(x.name)}</b><span class="when">${ym(x.issued)}${x.expires ? ` – ${ym(x.expires)}` : ''}</span>
+        <span class="sub">${t(x.issuer)}${x.status === 'in progress' ? ' · in progress' : ''}</span></div>`).join('');
+    document.getElementById('sheet')!.innerHTML = `
+      <header>
+        <div><h1>${esc(name[0])} <span>${esc(name.slice(1).join(' '))}</span></h1><p class="cv-head">${esc(cv.headline || 'IoT & Field Engineer')}</p></div>
+        <div class="cv-contact">${contact}</div>
+      </header>
+      <h2>Profile</h2><p>${esc(c.about)}</p>
+      ${jobs ? `<h2>Experience</h2>${jobs}` : ''}
+      <h2>Selected projects</h2>${projects}
+      <h2>Skills</h2><div class="skills">${c.skills.map((k) => `<span>${esc(k)}</span>`).join('')}</div>
+      ${edu ? `<h2>Education</h2>${edu}` : ''}
+      ${certs ? `<h2>Certifications</h2>${certs}` : ''}
+      <p class="foot">Generated from ${esc(site)}/cv · ${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>`;
+    const left = document.getElementById('sheet')!.querySelectorAll('.todo').length;
+    const todo = document.getElementById('cv-todo')!;
+    todo.hidden = !left;
+    todo.textContent = `${left} placeholder${left === 1 ? '' : 's'} to fill in data.py`;
+  }
+
+  // --- cert tracker -------------------------------------------------------------------------
+  const toT = (s: string) => { const [y, m] = s.split('-').map(Number); return y + ((m || 1) - 1) / 12; };
+  function statusOf(x: Cert): [string, string] {
+    if (x.status === 'planned') return ['planned', 'Planned'];
+    if (x.status === 'in progress') return ['prog', 'In progress'];
+    if (!x.expires) return ['valid', 'Valid · no expiry'];
+    const left = (toT(x.expires) - toT(new Date().toISOString().slice(0, 7))) * 12; // months
+    if (left < 0) return ['expired', `Expired ${ym(x.expires)}`];
+    if (left <= 3) return ['soon', `Renew by ${ym(x.expires)}`];
+    return ['valid', `Valid to ${ym(x.expires)}`];
+  }
+  function renderCerts(certs: Cert[]) {
+    const tl = document.getElementById('tl')!;
+    if (!certs.length) { tl.innerHTML = '<p class="mono" style="padding:1rem">No certs yet: add them to "certs" in data.py.</p>'; return; }
+    const now = new Date().getFullYear() + new Date().getMonth() / 12;
+    const sorted = [...certs].sort((a, b) => toT(a.issued) - toT(b.issued));
+    const lo = Math.floor(Math.min(...sorted.map((x) => toT(x.issued)), now - 1));
+    const hi = Math.ceil(Math.max(...sorted.map((x) => (x.expires ? toT(x.expires) : toT(x.issued) + 1)), now + 1));
+    const pct = (v: number) => `${(((v - lo) / (hi - lo)) * 100).toFixed(2)}%`;
+    const years = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+    const rows = sorted.map((x) => {
+      const [k] = statusOf(x);
+      const a = toT(x.issued), b = x.expires ? toT(x.expires) : Math.max(now, a) + 0.75;
+      return `<div class="tl-row"><div class="tl-bar st-${k}${x.expires ? '' : ' open'}" style="left: ${pct(a)}; width: calc(${pct(b)} - ${pct(a)})" title="${esc(x.name)}"><span>${esc(x.name.replace(/^✏️\s*/, ''))}</span></div></div>`;
+    }).join('');
+    tl.innerHTML = `<div class="tl-inner">
+      ${years.map((y) => `<i class="tl-grid" style="left: ${pct(y)}"></i>`).join('')}
+      <i class="tl-now" style="left: ${pct(now)}"></i>
+      ${rows}
+      <div class="tl-years">${years.map((y) => `<span style="left: ${pct(y)}">${y}</span>`).join('')}</div></div>`;
+    const COL: Record<string, string> = { valid: 'var(--green)', soon: 'var(--amber)', expired: 'var(--f1red)', prog: 'var(--teal)', planned: '#3a3a46' };
+    document.getElementById('cert-list')!.innerHTML = sorted.reverse().map((x) => {
+      const [k, label] = statusOf(x);
+      return `<li style="--k: ${COL[k]}"><b>${t(x.name)}</b><span>${t(x.issuer)} · ${ym(x.issued)}</span><span>${esc(label)}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Verify ↗</a>` : ''}</li>`;
+    }).join('');
+  }
+
+  fetch(`${API_BASE}/api/content`).then((r) => r.json()).then((c: Content) => {
+    renderCV(c);
+    renderCerts(c.certs ?? []);
+  }).catch(() => { document.getElementById('sheet')!.innerHTML = '<p class="mono">No telemetry: the backend is offline.</p>'; });
+  document.getElementById('cv-print')!.addEventListener('click', () => print());
+</script>
