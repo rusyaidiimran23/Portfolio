@@ -133,6 +133,7 @@ function buildCard(b: Build, photos: Photos): string {
           </li>`).join('') : '<li class="empty"><span class="n">No entries yet — add the first one.</span></li>'}
         </ol>
       </div>
+      ${b.sold ? '' : `<section class="b-todo" data-todo="${esc(b.id)}" aria-label="${esc(b.name)} jobs list"></section>`}
     </article>`;
 }
 

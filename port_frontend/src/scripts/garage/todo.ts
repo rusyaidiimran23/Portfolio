@@ -1,4 +1,4 @@
-// To-do screen: per active vehicle, upgrades (one-off), servicing (repeats by km and/or
+// Jobs list at the bottom of each active vehicle's card in the Garage: per vehicle, upgrades (one-off), servicing (repeats by km and/or
 // months) and road tax (renew yearly by expiry date). Each vehicle's list is saved whole to
 // /api/garage/todo/<id>; due status is worked out here from today's date and the odometer.
 import '../../styles/todo.css';
@@ -94,9 +94,9 @@ function cardHTML(b: Build) {
   const spent = items.filter((i) => i.kind === 'upgrade' && i.done && i.cost).reduce((a, i) => a + (i.cost ?? 0), 0);
   const plan = items.filter((i) => i.kind === 'upgrade' && !i.done && i.cost).reduce((a, i) => a + (i.cost ?? 0), 0);
   return `
-    <article class="td-card" data-b="${esc(b.id)}" style="--c: ${esc(b.color)}">
+    <div class="td-card" data-b="${esc(b.id)}">
       <header class="td-card-head">
-        <div><p class="eyebrow">${esc(b.tag)}</p><h3 class="display">${esc(b.name)}</h3></div>
+        <div><p class="eyebrow">Pit board — jobs list</p><h3 class="display">To-do</h3></div>
         <div class="td-badges mono">
           ${over ? `<span class="b-over">${over} overdue</span>` : ''}${soon ? `<span class="b-soon">${soon} due soon</span>` : ''}
           ${!over && !soon ? '<span class="b-ok">All clear</span>' : ''}
@@ -129,20 +129,26 @@ function cardHTML(b: Build) {
         <input name="notes" maxlength="600" placeholder="Notes (optional)" />
         <div class="lf-actions"><button class="btn btn-primary" type="submit">Add ▸</button><button class="btn" type="button" data-cancel>Cancel</button><span class="lf-msg lcd-text"></span></div>
       </form>
-    </article>`;
+    </div>`;
 }
 
+/** Fill each vehicle card's slot, and badge the vehicle picker with anything overdue/due. */
 function render() {
-  const box = $('todo-cards');
-  const list = (data?.vehicles ?? []).map((id) => builds.find((b) => b.id === id)).filter((b): b is Build => !!b);
-  box.innerHTML = list.length ? list.map(cardHTML).join('') : '<p class="td-empty mono">No active vehicles.</p>';
-  let over = 0, soon = 0;
-  for (const id of data?.vehicles ?? []) for (const it of data!.todo[id] ?? []) {
-    const s = statusOf(it, data!.odo[id] ?? null).s;
-    if (s === 'overdue') over++; else if (s === 'soon') soon++;
+  for (const id of data?.vehicles ?? []) {
+    const b = builds.find((x) => x.id === id);
+    const slot = document.querySelector<HTMLElement>(`#builds [data-todo="${id}"]`);
+    if (b && slot) slot.innerHTML = cardHTML(b);
+    let over = 0, soon = 0;
+    for (const it of data!.todo[id] ?? []) {
+      const st = statusOf(it, data!.odo[id] ?? null).s;
+      if (st === 'overdue') over++; else if (st === 'soon') soon++;
+    }
+    const tile = document.querySelector<HTMLElement>(`#fz-grid [data-pick="${id}"]`);
+    if (tile) {
+      tile.querySelector('.fz-todo')?.remove();
+      if (over || soon) tile.insertAdjacentHTML('beforeend', `<span class="fz-todo mono ${over ? 'over' : 'soon'}">${over ? `${over} overdue` : `${soon} due soon`}</span>`);
+    }
   }
-  $('todo-sum').textContent = over || soon ? [over ? `${over} OVERDUE` : '', soon ? `${soon} DUE SOON` : ''].filter(Boolean).join(' · ') : 'ALL CLEAR';
-  $('todo-sum').classList.toggle('alert', over > 0);
 }
 
 async function save(bid: string, odo?: number | null) {
@@ -156,7 +162,7 @@ async function save(bid: string, odo?: number | null) {
 }
 
 function wire() {
-  const box = $('todo-cards');
+  const box = $('builds');
   box.addEventListener('click', async (e) => {
     const el = e.target as HTMLElement;
     const card = el.closest<HTMLElement>('.td-card');
@@ -215,15 +221,13 @@ function wire() {
   });
 }
 
-/** Called by the page with the builds once the Garage is unlocked. */
-export function setTodoBuilds(b: Build[]) { builds = b; if (data) render(); }
-
-/** Runs when the To-do screen comes in. */
-export async function loadTodo() {
+/** Called by the page right after the vehicle cards are (re)drawn. */
+export async function loadTodo(b: Build[]) {
+  builds = b;
   if (!wired) { wire(); wired = true; }
+  if (data) { render(); return; } // cards were redrawn (e.g. a log entry): refill from what we have
   const res = await fetch(`${API_BASE}/api/garage/todo`, { headers: { Authorization: `Bearer ${token()}` } }).catch(() => null);
-  if (!res) { $('todo-sum').textContent = 'NO SIGNAL'; return; }
-  if (res.status === 401) { expire(); return; }
+  if (!res || !res.ok) { if (res?.status === 401) expire(); return; }
   data = await res.json();
   render();
 }

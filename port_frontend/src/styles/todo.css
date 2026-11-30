@@ -1,9 +1,12 @@
-/* Garage To-do screen: one card per active vehicle, pit-board style. */
-.todo-sum { --c: var(--green); font-size: 1rem; letter-spacing: 0.1em; }
-.todo-sum.alert { --c: var(--f1red); }
-.todo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 1.2rem; }
-
-.td-card { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.2rem 1.3rem 1.3rem; background: linear-gradient(180deg, #0d0d12, #08080b); border: 1px solid #1c1c24; border-top: 3px solid var(--c); }
+/* Jobs list at the bottom of each active vehicle's card (full width, under media + body). */
+.b-todo { grid-column: 1 / -1; order: 99; border-top: 1px dashed #24242d; } /* order: placed after media + body */
+.b-todo:empty { display: none; }
+.td-card { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.4rem 1.6rem 1.6rem; }
+.td-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+/* overdue / due-soon badge on the vehicle picker */
+.fz-todo { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 3; padding: 0.1rem 0.4rem; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.fz-todo.over { background: var(--f1red); color: #fff; }
+.fz-todo.soon { background: var(--amber); color: #000; }
 .td-card-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; }
 .td-card-head h3 { margin: 0.2rem 0 0; font-size: 1.5rem; font-style: italic; text-transform: uppercase; }
 .td-card-head .eyebrow { color: var(--c); }
