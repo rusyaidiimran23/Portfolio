@@ -1,0 +1,27 @@
+---
+// Title bar for the inner pages (case studies, CV, status): brand on the left, a back link.
+interface Props { back?: string; label?: string }
+const { back = '/', label = 'Back to the paddock' } = Astro.props;
+---
+<nav class="titlebar">
+  <div class="wrap tb-inner">
+    <a class="brand display" href="/"><span class="num">07</span><span>RUSYAIDI <b>YENG</b></span></a>
+    <a class="back mono" href={back}>◂ <span class="bk-long">{label}</span><span class="bk-short">Back</span></a>
+  </div>
+</nav>
+
+<style>
+  .titlebar {
+    position: fixed; top: 5px; left: 0; right: 0; z-index: 40;
+    background: rgba(7, 7, 10, 0.78); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+  }
+  .tb-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0; }
+  .brand { display: flex; align-items: center; gap: 0.55rem; font-size: 1.35rem; letter-spacing: 0.02em; }
+  .brand .num { font-size: 0.9rem; padding: 0.1rem 0.45rem; background: var(--f1red); color: #fff; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+  .brand b { color: var(--pink); }
+  .back { color: var(--muted); font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; }
+  .back:hover { color: var(--ink); }
+  .bk-short { display: none; }
+  @media (max-width: 520px) { .bk-long { display: none; } .bk-short { display: inline; } }
+  @media print { .titlebar { display: none; } }
+</style>

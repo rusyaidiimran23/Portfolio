@@ -138,3 +138,6 @@
 }
 .tv-media.tilt .tv-glare { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tv-media { transform: none; } }
+
+/* link to the full case study */
+.tv-read { align-self: flex-start; margin-top: 0.3rem; font-size: 0.82rem; padding: 0.55rem 1.1rem; }

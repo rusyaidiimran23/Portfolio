@@ -44,6 +44,7 @@ export function initTiming(host: HTMLElement, projects: TimingProject[], opts: {
           <p class="tv-status mono"></p>
           <p class="tv-sum"></p>
           <dl class="tv-meta mono"></dl>
+          <a class="btn btn-primary tv-read" href="#">Read the case study ▸</a>
         </div>
         <div class="tv-facts">
           <ul class="tv-hl"></ul>
@@ -125,6 +126,7 @@ export function initTiming(host: HTMLElement, projects: TimingProject[], opts: {
     if (!photos.length) $('.tv-lsub').textContent = [p.client, p.location, p.year].filter(Boolean).join(' · ');
     $('.tv-status').textContent = [p.category, p.status].filter(Boolean).join('  ·  ');
     $('.tv-sum').textContent = p.summary ?? '';
+    $<HTMLAnchorElement>('.tv-read').href = `/case/${p.id}/`;
     $('.tv-meta').innerHTML = [['Client', p.client], ['Where', p.location], ['Year', p.year], ['Role', p.role]]
       .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('.tv-hl').innerHTML = (p.highlights ?? []).map((h) => `<li>${esc(h)}</li>`).join('');

@@ -1,0 +1,167 @@
+---
+// One page per case study in src/content/cases/. The words and the diagram come from the
+// Markdown file (built in); the project's facts, colour and photos come from the API at
+// runtime, so data.py stays the single place for those.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SubNav from '../../components/SubNav.astro';
+
+export async function getStaticPaths() {
+  const cases = await getCollection('cases');
+  return cases.map((entry) => ({ params: { id: entry.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+const d = entry.data;
+const id = entry.slug;
+const ICON: Record<string, string> = { field: '◉', link: '≋', cloud: '▣', app: '▤', people: '◎' };
+const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).length;
+---
+<Base title={`${id.toUpperCase()} case study — Rusyaidi Yeng`} description={d.lede}>
+  <SubNav back={`/#${id}`} label="Back to the work" />
+  <main class="wrap cs" id="cs" data-id={id}>
+    <header class="cs-head">
+      <p class="eyebrow">Case study <span class="lcd-text cs-pos" id="cs-pos"></span> {d.draft && <em class="cs-draft mono">Draft</em>}</p>
+      <h1 class="display" id="cs-title">{id.toUpperCase()}</h1>
+      <p class="cs-lede">{d.lede}</p>
+      <dl class="cs-meta mono" id="cs-meta"></dl>
+    </header>
+
+    <section class="cs-arch" aria-label="How it fits together">
+      <p class="eyebrow">Architecture</p>
+      <ol class="pipe">
+        {d.architecture.map((n, i) => (
+          <li class={`node k-${n.kind}`} style={`--i: ${i}`}>
+            <span class="n-icon" aria-hidden="true">{ICON[n.kind]}</span>
+            <b>{n.label}</b>
+            {n.detail && <span class="mono">{n.detail}</span>}
+          </li>
+        ))}
+      </ol>
+      {d.architectureNote && <p class="pipe-note mono">{d.architectureNote}</p>}
+    </section>
+
+    {d.results.length > 0 && (
+      <section class="cs-results" aria-label="Results">
+        {d.results.map((r) => <div><b class="lcd-text">{r.value}</b><span class="mono">{r.label}</span></div>)}
+      </section>
+    )}
+
+    <div class="cs-shots" id="cs-shots"></div>
+
+    <div class="cs-grid">
+      <article class="cs-body"><Content /></article>
+      <aside class="cs-side">
+        <p class="eyebrow">Stack</p>
+        <div class="cs-stack" id="cs-stack"></div>
+        <p class="cs-wc mono">{words} words written</p>
+      </aside>
+    </div>
+
+    <nav class="cs-next" id="cs-next" aria-label="Other case studies"></nav>
+  </main>
+</Base>
+
+<style>
+  .cs { --c: var(--amber); position: relative; z-index: 2; padding: 6.5rem 0 4rem; }
+  .cs-head { max-width: 860px; border-left: 4px solid var(--c); padding-left: 1.2rem; transition: border-color 0.4s; }
+  .cs-pos { --c: inherit; margin-left: 0.4rem; }
+  .cs-draft { font-style: normal; margin-left: 0.6rem; padding: 0.05rem 0.4rem; background: var(--amber); color: #000; letter-spacing: 0.16em; }
+  .cs-head h1 { margin: 0.5rem 0 0.7rem; font-size: clamp(2rem, 5vw, 3.6rem); font-style: italic; text-transform: uppercase; line-height: 1.02; }
+  .cs-lede { margin: 0 0 1.1rem; font-size: 1.15rem; color: #d6d6de; }
+  .cs-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.5rem 1.4rem; margin: 0; font-size: 0.78rem; }
+  .cs-meta :global(dt) { font-size: 0.58rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+  .cs-meta :global(dd) { margin: 0.1rem 0 0; color: #c9c9d2; }
+
+  /* the architecture pipeline: data flows left to right, a pulse runs along the line */
+  .cs-arch { margin: 2.6rem 0 0; padding: 1.4rem; border: 1px solid #1c1c24; background: linear-gradient(180deg, #0d0d12, #08080b); }
+  .pipe { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2.2rem; position: relative; }
+  .pipe::before { content: ''; position: absolute; left: 4%; right: 4%; top: 1.7rem; height: 2px; background: repeating-linear-gradient(90deg, #2a2a33 0 8px, transparent 8px 14px); }
+  .pipe::after { content: ''; position: absolute; top: calc(1.7rem - 3px); left: 4%; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); animation: flow 3.2s linear infinite; }
+  @keyframes flow { from { left: 4%; } to { left: 96%; } }
+  .node { position: relative; display: grid; justify-items: center; gap: 0.35rem; text-align: center; }
+  .n-icon { width: 3.4rem; height: 3.4rem; display: grid; place-items: center; font-size: 1.3rem; background: #0b0b10; border: 2px solid var(--k); color: var(--k); box-shadow: 0 0 22px -8px var(--k); position: relative; z-index: 1; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); }
+  .node b { font: italic 900 0.95rem/1.15 var(--display); text-transform: uppercase; color: #f3f3f5; }
+  .node span.mono { font-size: 0.66rem; color: #a5a5b2; }
+  .k-field { --k: var(--lime); } .k-link { --k: var(--amber); } .k-cloud { --k: var(--teal); } .k-app { --k: var(--pink); } .k-people { --k: #f3f3f5; }
+  .pipe-note { margin: 1.1rem 0 0; font-size: 0.72rem; color: var(--muted); }
+
+  .cs-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; margin-top: 1.4rem; background: #1c1c24; border: 1px solid #1c1c24; }
+  .cs-results div { display: grid; gap: 0.2rem; padding: 1rem 1.2rem; background: #0b0b10; }
+  .cs-results b { --c: var(--c); font-size: 1.9rem; }
+  .cs-results span { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+
+  .cs-shots { display: flex; gap: 0.8rem; margin-top: 1.4rem; }
+  .cs-shots :global(a) { flex: var(--ar) 1 0%; min-width: 0; max-height: 300px; aspect-ratio: var(--ar); border: 1px solid #1c1c24; overflow: hidden; }
+  .cs-shots :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+  .cs-shots :global(a:hover img) { transform: scale(1.04); }
+
+  .cs-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 2.4rem; margin-top: 2.4rem; }
+  .cs-body { max-width: 720px; font-size: 1.04rem; line-height: 1.7; color: #d6d6de; }
+  .cs-body :global(h2) { margin: 2rem 0 0.7rem; font-size: 1.5rem; font-style: italic; text-transform: uppercase; color: #fff; border-left: 4px solid var(--c); padding-left: 0.7rem; }
+  .cs-body :global(h2:first-child) { margin-top: 0; }
+  .cs-body :global(ul) { padding-left: 1.1rem; }
+  .cs-body :global(li) { margin: 0.3rem 0; }
+  .cs-body :global(li::marker) { color: var(--c); }
+  .cs-body :global(strong) { color: #fff; }
+  /* the ✏️ writing prompts: obviously "to do" so nothing half-written slips by */
+  .cs-body :global(blockquote) { margin: 0.9rem 0; padding: 0.7rem 0.9rem; border: 1px dashed color-mix(in srgb, var(--amber) 60%, transparent); background: rgba(255, 176, 0, 0.06); color: #e7cf9a; font-size: 0.9rem; }
+  .cs-body :global(blockquote p) { margin: 0; }
+  .cs-side { align-self: start; position: sticky; top: 90px; display: grid; gap: 0.6rem; }
+  .cs-stack { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .cs-stack :global(span) { font: 0.7rem var(--mono); padding: 0.2rem 0.5rem; border: 1px solid #2a2a33; color: #d6d6de; }
+  .cs-wc { margin: 0.6rem 0 0; font-size: 0.66rem; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+
+  .cs-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.4rem; border-top: 1px solid #1c1c24; padding-top: 1.4rem; }
+  .cs-next :global(a) { display: grid; gap: 0.2rem; padding: 0.9rem 1rem; border: 1px solid #1c1c24; border-left: 4px solid var(--nc); background: #0b0b10; }
+  .cs-next :global(a:hover) { background: #101016; }
+  .cs-next :global(a:last-child) { text-align: right; border-left: 1px solid #1c1c24; border-right: 4px solid var(--nc); }
+  .cs-next :global(span) { font: 0.62rem var(--mono); letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; }
+  .cs-next :global(b) { font: italic 900 1.1rem var(--display); text-transform: uppercase; }
+
+  @media (max-width: 900px) {
+    .cs-grid { grid-template-columns: 1fr; }
+    .cs-side { position: static; }
+    .pipe { grid-auto-flow: row; grid-auto-columns: auto; gap: 1.2rem; }
+    .pipe::before { left: 1.7rem; right: auto; top: 1rem; bottom: 1rem; width: 2px; height: auto; background: repeating-linear-gradient(180deg, #2a2a33 0 8px, transparent 8px 14px); }
+    .pipe::after { left: calc(1.7rem - 3px); top: 1rem; animation-name: flow-v; }
+    @keyframes flow-v { from { top: 1rem; } to { top: calc(100% - 1rem); } }
+    .node { grid-template-columns: 3.4rem 1fr; justify-items: start; text-align: left; column-gap: 0.9rem; }
+    .node .n-icon { grid-row: span 2; }
+    .cs-shots { overflow-x: auto; }
+    .cs-shots :global(a) { flex: 0 0 auto; height: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pipe::after { animation: none; display: none; } }
+</style>
+
+<script>
+  import { API_BASE } from '../../lib/api';
+
+  type Project = { id: string; tag: string; color: string; title: string; client?: string; location?: string; year?: string; role?: string; category?: string; status?: string; stack?: string[] };
+  type Photo = { src: string; caption?: string; w?: number; h?: number };
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const root = document.getElementById('cs')!;
+  const id = root.dataset.id!;
+
+  Promise.all([
+    fetch(`${API_BASE}/api/content`).then((r) => r.json()),
+    fetch('/work/photos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+  ]).then(([c, photos]: [{ projects: Project[] }, Record<string, Photo[]>]) => {
+    const list = c.projects ?? [];
+    const i = list.findIndex((p) => p.id === id);
+    const p = list[i];
+    if (!p) return;
+    root.style.setProperty('--c', p.color);
+    document.getElementById('cs-pos')!.textContent = `P${i + 1}`;
+    document.getElementById('cs-title')!.textContent = p.title;
+    document.title = `${p.title} — case study — Rusyaidi Yeng`;
+    document.getElementById('cs-meta')!.innerHTML = [['Client', p.client], ['Where', p.location], ['Year', p.year], ['Role', p.role], ['Status', p.status]]
+      .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    document.getElementById('cs-stack')!.innerHTML = (p.stack ?? []).map((s) => `<span>${esc(s)}</span>`).join('');
+    document.getElementById('cs-shots')!.innerHTML = (photos[id] ?? []).slice(0, 3).map((ph) =>
+      `<a href="${esc(ph.src)}" target="_blank" rel="noopener" style="--ar: ${ph.w && ph.h ? (ph.w / ph.h).toFixed(3) : 1.333}"><img src="${esc(ph.src)}" alt="${esc(ph.caption)}" loading="lazy" /></a>`).join('');
+    const link = (q: Project, dir: string) => `<a href="/case/${q.id}/" style="--nc: ${esc(q.color)}"><span>${dir}</span><b>${esc(q.tag)}</b></a>`;
+    const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
+    document.getElementById('cs-next')!.innerHTML = link(prev, '◂ Previous') + link(next, 'Next ▸');
+  }).catch(() => { /* offline: the written case study still shows */ });
+</script>
