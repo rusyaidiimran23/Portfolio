@@ -101,6 +101,7 @@ export function initBoard(canvas: HTMLCanvasElement, projects: BoardProject[], o
   const now = () => performance.now() / 1000;
 
   const buf = new Uint8Array(W * H);
+  const prev = new Uint8Array(W * H).fill(255); // last frame drawn (255 = nothing yet)
   const rnd = Float32Array.from({ length: W * H }, () => Math.random()); // dissolve order
   let cur = -1;
   let shownAt = 0;
@@ -501,10 +502,14 @@ export function initBoard(canvas: HTMLCanvasElement, projects: BoardProject[], o
     const g = bg.getContext('2d')!;
     g.fillStyle = '#050507'; g.fillRect(0, 0, bg.width, bg.height);
     g.fillStyle = '#15151b';
-    const p = pitch * dpr;
+    const p = pitch * dpr, r = p * 0.32;
+    // every unlit LED in one path and one fill (a fill per LED was ~0.4 s on a cold load)
+    g.beginPath();
     for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) { g.beginPath(); g.arc((x + 0.5) * p, (y + 0.5) * p, p * 0.32, 0, Math.PI * 2); g.fill(); }
+      for (let x = 0; x < W; x++) { const cx = (x + 0.5) * p, cy = (y + 0.5) * p; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, Math.PI * 2); }
+    g.fill();
     sprites.clear();
+    prev.fill(255); // canvas was cleared by the resize: draw the next frame for sure
   }
   window.addEventListener('resize', resize);
   resize();
@@ -528,7 +533,8 @@ export function initBoard(canvas: HTMLCanvasElement, projects: BoardProject[], o
 
   // only draw while on screen, at ~30fps (pixel art doesn't need 60) — keeps
   // the main thread free so scrolling stays smooth
-  let onScreen = true, lastDraw = 0;
+  let onScreen = true, lastDraw = 0, lastAccent = '';
+  const sameAs = (a: Uint8Array) => { for (let i = 0; i < buf.length; i++) if (a[i] !== buf[i]) return false; return true; };
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: '100px' }).observe(canvas);
 
   function frame() {
@@ -570,7 +576,8 @@ export function initBoard(canvas: HTMLCanvasElement, projects: BoardProject[], o
       render(cur, t, t - shownAt);
     }
 
-    blit(accent);
+    // same picture as last time (still scenes, held frames)? leave the canvas alone
+    if (accent !== lastAccent || !sameAs(prev)) { blit(accent); prev.set(buf); lastAccent = accent; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

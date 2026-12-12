@@ -12,6 +12,12 @@ const cases = defineCollection({
       label: z.string(),            // e.g. "Datalogger"
       detail: z.string().optional(), // e.g. "Campbell CR350"
       kind: z.enum(['field', 'link', 'cloud', 'app', 'people']).default('field'),
+      icon: z.string().optional(),   // a name from src/lib/archIcons.ts (default: by kind)
+      brand: z.string().optional(),  // maker's name, shown as a badge: "Kunak", "Campbell Scientific"
+      /** Logos: a Simple Icons slug ("postgresql", "nvidia", "python") or a file in public/logos/ ("/logos/kunak.svg"). */
+      logos: z.array(z.string()).default([]),
+      specs: z.array(z.string()).default([]), // short lines listed on the card
+      edge: z.string().optional(),   // label on the arrow to the next box: "every 5 min", "MQTT"
     })).min(2),
     /** Optional caption under the diagram. */
     architectureNote: z.string().optional(),

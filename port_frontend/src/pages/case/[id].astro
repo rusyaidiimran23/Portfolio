@@ -5,21 +5,27 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SubNav from '../../components/SubNav.astro';
+import ArchStack from '../../components/ArchStack.astro';
+import UnderTheHood from '../../components/UnderTheHood.astro';
+import { UTH, UTH_CREDITS } from '../../data/underTheHood';
+import { ARCH } from '../../data/architecture';
 
 export async function getStaticPaths() {
-  const cases = await getCollection('cases');
+  // draft case studies are built only in dev: the live site has no page for them at all
+  const cases = (await getCollection('cases')).filter((c) => import.meta.env.DEV || !c.data.draft);
   return cases.map((entry) => ({ params: { id: entry.slug }, props: { entry } }));
 }
 const { entry } = Astro.props;
 const { Content } = await entry.render();
 const d = entry.data;
 const id = entry.slug;
+const built = (await getCollection('cases')).filter((c) => import.meta.env.DEV || !c.data.draft).map((c) => c.slug);
 const ICON: Record<string, string> = { field: '◉', link: '≋', cloud: '▣', app: '▤', people: '◎' };
 const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).length;
 ---
 <Base title={`${id.toUpperCase()} case study — Rusyaidi Yeng`} description={d.lede} noindex={d.draft}>
   <SubNav back={`/#${id}`} label="Back to the work" />
-  <main class="wrap cs" id="cs" data-id={id}>
+  <main class="wrap cs" id="cs" data-id={id} data-cases={built.join(",")}>
     <header class="cs-head">
       <p class="eyebrow">Case study <span class="lcd-text cs-pos" id="cs-pos"></span> {d.draft && <em class="cs-draft mono">Draft</em>}</p>
       <h1 class="display" id="cs-title">{id.toUpperCase()}</h1>
@@ -27,6 +33,7 @@ const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).len
       <dl class="cs-meta mono" id="cs-meta"></dl>
     </header>
 
+{UTH[id] ? <UnderTheHood id={id} /> : ARCH[id] ? <ArchStack id={id} note={d.architectureNote} /> : (
     <section class="cs-arch" aria-label="How it fits together">
       <p class="eyebrow">Architecture</p>
       <ol class="pipe">
@@ -40,6 +47,7 @@ const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).len
       </ol>
       {d.architectureNote && <p class="pipe-note mono">{d.architectureNote}</p>}
     </section>
+    )}
 
     {d.results.length > 0 && (
       <section class="cs-results" aria-label="Results">
@@ -59,10 +67,13 @@ const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).len
     </div>
 
     <nav class="cs-next" id="cs-next" aria-label="Other case studies"></nav>
+    <!-- licence credits for the 3D film: required, but at the very end, not under the film -->
+    {UTH[id] && <p class="cs-credits mono">3D models via Sketchfab: {UTH_CREDITS.join(' · ')}. HDRIs: Poly Haven (CC0). Panorama: AI-generated.</p>}
   </main>
 </Base>
 
 <style>
+  .cs-credits { margin: 3rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.66rem; line-height: 1.6; color: var(--muted); }
   .cs { --c: var(--amber); position: relative; z-index: 2; padding: 6.5rem 0 4rem; }
   .cs-head { max-width: 860px; border-left: 4px solid var(--c); padding-left: 1.2rem; transition: border-color 0.4s; }
   .cs-pos { --c: inherit; margin-left: 0.4rem; }
@@ -147,7 +158,9 @@ const words = entry.body.replace(/^>.*$/gm, '').split(/\s+/).filter(Boolean).len
     fetch(`${API_BASE}/api/content`).then((r) => r.json()),
     fetch('/work/photos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]).then(([c, photos]: [{ projects: Project[] }, Record<string, Photo[]>]) => {
-    const list = c.projects ?? [];
+    // prev / next only through case studies that have a page (drafts are left out on the live site)
+    const built = new Set((root.dataset.cases ?? '').split(','));
+    const list = (c.projects ?? []).filter((p) => built.has(p.id));
     const i = list.findIndex((p) => p.id === id);
     const p = list[i];
     if (!p) return;

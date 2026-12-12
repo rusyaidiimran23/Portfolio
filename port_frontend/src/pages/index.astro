@@ -2,11 +2,18 @@
 import Base from '../layouts/Base.astro';
 import Mascot from '../components/Mascot.astro';
 import { getCollection } from 'astro:content';
+import { UTH } from '../data/underTheHood';
 // case studies that get a "Read" link: finished ones on the live site, all of them in dev
 const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV || !c.data.draft).map((c) => c.slug);
+// the dive lands on each site's station model from the Under-the-hood kit
+const diveModels = Object.fromEntries(Object.entries(UTH).map(([id, c]) => [id, c.sensor === 'flux' ? 'flux_tower' : 'station']));
 ---
 <Base title="Rusyaidi Yeng — IoT & field engineering" description="I build IoT systems end to end — from sensors and dataloggers in the field to installation, data and dashboards.">
-  <!-- LIGHTS OUT intro: five reds, a held breath, then go (once per session) -->
+  <!-- LIGHTS OUT intro: five reds, a short hold, then go. Once per visitor, home page only, never with reduced
+       motion or a deep link. Hidden unless the check below switches it on, so the hero is always there underneath. -->
+  <script is:inline>
+    try { if (!localStorage.getItem('lightsOut') && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('lights-on'); window.__lightsT0 = performance.now(); } } catch (e) {}
+  </script>
   <div class="lights" id="lights" aria-hidden="true">
     <div class="ls-scene">
       <i class="ls-haze"></i>
@@ -26,6 +33,7 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       </div>
       <p class="lights-txt" id="lights-txt">ENGINES ON</p>
     </div>
+    <i class="ls-flash"></i>
     <div class="ls-hud">
       <span class="mono">RACE START</span>
       <b class="display">Grid P1 · Rusyaidi Yeng</b>
@@ -81,8 +89,17 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
     </div>
   </nav>
 
-  <!-- HERO: who you are + where your work runs. Nothing else. -->
-  <header class="hero wrap">
+  <!-- HERO: who you are + where your work runs. Nothing else.
+       The 3D map fills the whole hero behind the name (a view offset puts Malaysia on the right);
+       on phones it sits under the name. No WebGL: the old 2D dot map takes its place. -->
+  <header class="hero" id="hero" data-models={JSON.stringify(diveModels)}>
+    <figure class="spot" id="spot" aria-label="Where my systems are deployed">
+      <canvas id="deploy-3d" class="spot-3d" role="img" aria-label="3D map of Malaysia with a beam of light rising from each project site"></canvas>
+      <canvas id="deploy-map" class="spot-canvas" role="img" aria-label="Map of project deployment sites in Malaysia" hidden></canvas>
+      <nav class="spot-tags" id="spot-tags" aria-label="Project sites"></nav>
+      <p class="spot-legend mono" aria-hidden="true">DEPLOYMENT SITES · <b>●</b><br />ELEVATION: REAL TERRAIN</p>
+    </figure>
+
     <div class="hero-copy">
       <p class="eyebrow reveal in">IoT · Field engineering · Malaysia</p>
       <h1 class="hero-title display reveal in">
@@ -99,19 +116,23 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       </div>
     </div>
 
-    <!-- deployment map under a searchlight: where each project runs -->
-    <figure class="spot reveal in d1" id="spot">
-      <canvas id="deploy-map" class="spot-canvas" role="img" aria-label="Map of project deployment sites in Malaysia"></canvas>
-      <figcaption class="spot-caption">
-        <span class="sc-tag lcd-text" id="spot-tag">--</span>
-        <span class="sc-text">
-          <b id="spot-title">Where my systems run</b>
-          <span class="mono" id="spot-place">Across Malaysia</span>
-        </span>
-        <a class="sc-link mono" id="spot-link" href="#work">Case study ▸</a>
-      </figcaption>
-    </figure>
+    <!-- featured site: cycles through the map; hover a tag to pick one -->
+    <div class="feat" id="feat" aria-live="polite">
+      <span class="sc-tag lcd-text" id="spot-tag">--</span>
+      <span class="sc-text">
+        <b id="spot-title">Where my systems run</b>
+        <span class="mono" id="spot-place">Across Malaysia</span>
+      </span>
+      <a class="sc-link mono" id="spot-link" href="#work">Case study ▸</a>
+    </div>
+
+    <!-- the dive: title card on landing + a way out -->
+    <p class="dive-card" id="dive-card" aria-hidden="true"><b id="dc-code"></b><i>·</i><span id="dc-loc"></span></p>
+    <button class="dive-skip mono" id="dive-skip" type="button" tabindex="-1">Skip ▾</button>
   </header>
+  <!-- the dive pins the hero (fixed) over this spacer; sized so THE WORK starts where the dive ends -->
+  <div class="dive-space" id="dive-space" aria-hidden="true"></div>
+  <div class="dive-black" id="dive-black" aria-hidden="true"></div>
 
   <!-- live LED ticker: visitors + the reaction-game record, from /api/stats/live -->
   <div class="live wrap" id="live" hidden>
@@ -162,6 +183,16 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
         <figure><img data-speed="0.08" data-scale="1.18" src="/about/ride-1.jpg" alt="Cornering on a bike" loading="lazy" /></figure>
         <figure><img data-speed="0.08" data-scale="1.18" src="/about/ride-2.jpg" alt="Leaning into a hairpin" loading="lazy" /></figure>
       </div>
+    </div>
+  </section>
+
+  <!-- on the way to the garage: the map's dots lift off and re-form into Sepang.
+       Without the 3D map (reduced motion, phones, no WebGL) this is a still dotted track. -->
+  <section class="morph" id="morph" aria-label="Sepang International Circuit, drawn in dots">
+    <div class="morph-pin">
+      <div class="morph-stage" id="morph-stage" aria-hidden="true"></div>
+      <img class="morph-static" src="/sepang-dots.svg" alt="" width="700" height="580" loading="lazy" decoding="async" />
+      <p class="morph-label"><span class="mono">Sepang International Circuit</span><b class="display">5.543 km · 15 turns</b></p>
     </div>
   </section>
 
@@ -245,20 +276,29 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
     --pw: calc(var(--l) + 1.2rem);                  /* module width */
     --gap: clamp(0.5rem, 2.2vw, 1.5rem);
     --heat: 0;                                      /* 0..1, how many reds are on */
-    position: fixed; inset: 0; z-index: 100; overflow: hidden;
+    position: fixed; inset: 0; z-index: 100; overflow: hidden; display: none; cursor: pointer;
     background: radial-gradient(120% 80% at 50% 0%, #0d0d12, #030304 70%);
-    transition: opacity 0.5s 0.3s, visibility 0s 0.8s;
+    transition: opacity 0.26s 0.22s, visibility 0s 0.48s;
   }
+  /* shown only when the pre-paint check says so; if the script after it never runs, it lets go by itself */
+  :global(html.lights-on) .lights { display: block; animation: lights-failsafe 0.3s 4s forwards; }
+  @keyframes lights-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
   .lights.go { opacity: 0; visibility: hidden; pointer-events: none; }
-  .lights.gone { display: none; }
+  :global(html.lights-on) .lights.gone { display: none; }
+  /* lights out: a white flash as the camera punches through the gantry */
+  .ls-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(70% 55% at 50% 40%, rgba(255, 255, 255, 0.9), rgba(255, 210, 190, 0.25) 45%, transparent 75%); mix-blend-mode: screen; }
+  .lights.go .ls-flash { animation: ls-flash 0.32s ease-out; }
+  @keyframes ls-flash { 0% { opacity: 0; } 20% { opacity: 0.85; } 100% { opacity: 0; } }
   .ls-scene {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: clamp(1.6rem, 4vh, 2.6rem); animation: cam-push 5s cubic-bezier(0.3, 0, 0.3, 1) forwards;
+    gap: clamp(1.6rem, 4vh, 2.6rem); animation: cam-push 2.4s cubic-bezier(0.3, 0, 0.3, 1) forwards;
   }
   @keyframes cam-push { from { transform: scale(1); } to { transform: scale(1.07); } }
-  /* launch: the camera rushes through the gantry */
-  .lights.go .ls-scene { animation: launch 0.75s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
-  @keyframes launch { from { transform: scale(1.07); } to { transform: scale(2.6) translateY(6%); filter: blur(8px); } }
+  /* launch: the camera rushes through the gantry and on into the hero */
+  .lights.go .ls-scene { animation: launch 0.46s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
+  @keyframes launch { from { transform: scale(1.07); } to { transform: scale(3) translateY(6%); filter: blur(10px); } }
+  :global(.hero.arrive) { animation: hero-arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes hero-arrive { from { transform: scale(0.94); filter: blur(6px); opacity: 0.4; } }
 
   /* red haze that builds as the lights come on */
   .ls-haze {
@@ -341,7 +381,8 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
     font-family: var(--display); font-style: italic; font-weight: 900; letter-spacing: 0.12em;
     font-size: clamp(1.1rem, 3vw, 1.9rem); text-shadow: 0 0 24px rgba(255, 40, 20, calc(var(--heat) * 0.8));
   }
-  .lights.go .lights-txt { color: #fff; letter-spacing: 0.2em; }
+  .lights.go .lights-txt { color: #fff; letter-spacing: 0.2em; animation: txt-flash 0.3s ease-out; }
+  @keyframes txt-flash { 0% { transform: scale(0.9); text-shadow: 0 0 40px #fff; } 35% { transform: scale(1.12); text-shadow: 0 0 30px #fff, 0 0 60px rgba(255, 60, 30, 0.9); } }
   .ls-hud { position: absolute; left: 1.4rem; bottom: 1.3rem; display: grid; gap: 0.2rem; }
   .ls-hud span { font-size: 0.62rem; letter-spacing: 0.3em; color: var(--amber); }
   .ls-hud b { font-size: clamp(0.95rem, 2vw, 1.25rem); font-style: italic; text-transform: uppercase; color: #e6e6ec; }
@@ -445,26 +486,49 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
   .rx-top :global(li.empty) { grid-template-columns: 1fr; color: var(--muted); font-size: 0.85rem; }
   @media (max-width: 700px) { .rx-low { grid-template-columns: 1fr; } .rx { place-items: start center; } }
 
-  /* --- hero: name + one line + the map ---------------------------------------- */
+  /* --- hero: name + one line + the 3D map ------------------------------------- */
+  /* full-bleed and a full screen tall: the map is the backdrop, the name sits on its left */
   .hero {
-    position: relative; z-index: 2; min-height: 86vh; /* a touch under full height: less empty space, the next section peeks in */
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: center; gap: 2rem 3rem; padding: 5.5rem 0 2rem;
+    --gut: max(4vw, calc((100vw - 1180px) / 2)); /* same left edge as .wrap */
+    position: relative; z-index: 2; height: max(100svh, 640px); overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 5.5rem var(--gut) 7.5rem;
+    background: radial-gradient(ellipse at 70% 40%, #16101f 0%, transparent 60%);
   }
-  .hero-title { display: grid; margin: 0.7rem 0 0; }
+  .hero-copy { position: relative; z-index: 2; width: min(500px, 100%); pointer-events: none; }
+  .hero-copy > * { pointer-events: auto; }
+  .hero-title { display: grid; justify-items: start; margin: 0.7rem 0 0; }
   .ht-1, .ht-2 { font-size: clamp(2.8rem, 7.2vw, 6rem); line-height: 0.9; }
   .ht-2 {
     background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent;
     padding-right: 0.2em;
   }
-  .lead { color: #c9c9d2; font-size: clamp(1rem, 1.6vw, 1.15rem); max-width: 42ch; margin: 1.2rem 0 0; }
+  .lead { color: #c9c9d2; font-size: clamp(1rem, 1.6vw, 1.15rem); max-width: 38ch; margin: 1.2rem 0 0; text-shadow: 0 1px 12px #000; }
   .cta { display: flex; gap: 0.7rem; margin-top: 1.6rem; flex-wrap: wrap; }
 
-  /* deployment map under a searchlight (frameless — just light and dots) */
-  .spot { --accent: #ff2bd6; position: relative; margin: 0; transition: --accent 0.9s ease, opacity 0.6s ease, transform 0.6s ease; }
+  /* the map layer */
+  .spot { --accent: #ff2bd6; position: absolute; inset: 0; margin: 0; transition: --accent 0.9s ease; }
+  .spot-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.9s ease; }
+  .spot.ready .spot-3d { opacity: 1; }
+  .spot-tags { position: absolute; inset: 0; pointer-events: none; }
+  .spot-tags :global(.tg) {
+    position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform;
+    padding: 6px 4px; text-decoration: none;
+  }
+  .spot-tags :global(.tg b) {
+    display: block; padding: 3px 10px; background: rgba(7, 7, 10, 0.85); color: var(--c);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    font: 12px/1.3 var(--mono); letter-spacing: 0.14em; transition: background 0.25s, color 0.25s;
+  }
+  .spot-tags :global(.tg.on b), .spot-tags :global(.tg:hover b), .spot-tags :global(.tg:focus-visible b) { background: var(--c); color: #07070a; }
+  .spot-legend {
+    position: absolute; right: var(--gut); top: 5.2rem; margin: 0; text-align: right;
+    font-size: 0.66rem; line-height: 1.6; letter-spacing: 0.16em; color: var(--muted);
+  }
+  .spot-legend b { color: var(--accent); transition: color 0.6s; }
+  /* fallback 2D map (no WebGL): the right half, feathered into the page */
   .spot-canvas {
-    display: block; width: 100%; aspect-ratio: 1.55;
-    /* feather the edges so the light dissolves into the page instead of showing a box */
+    position: absolute; right: var(--gut); top: 50%; translate: 0 -55%; width: min(640px, 52vw); aspect-ratio: 1.55;
     -webkit-mask-image:
       linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
       linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
@@ -474,17 +538,90 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
     mask-composite: intersect;
   }
-  .spot-caption { display: flex; align-items: center; gap: 0.9rem; padding-top: 0.7rem; border-top: 1px dashed #24242d; }
-  .sc-tag { --c: var(--accent); font-size: 1.3rem; min-width: 4.6ch; }
+  .spot-canvas[hidden] { display: none; }
+
+  /* featured site, along the bottom */
+  .feat {
+    position: absolute; z-index: 2; left: var(--gut); right: var(--gut); bottom: 1.8rem;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.1rem; align-items: center;
+    padding: 0.8rem 1.1rem; background: rgba(7, 7, 10, 0.72); border: 1px solid #22222b; border-left: 3px solid var(--accent);
+    transition: border-color 0.4s;
+  }
+  .sc-tag { --c: var(--accent); font-size: 1.5rem; min-width: 4.6ch; }
   .sc-text { display: grid; gap: 0.15rem; min-width: 0; }
   .sc-text b {
-    font-family: var(--display); font-style: italic; font-weight: 700; text-transform: uppercase;
-    font-size: 0.95rem; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
+    font-size: 1.1rem; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .sc-text span { font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  .sc-link { margin-left: auto; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
-  .sc-link:hover { text-decoration: underline; }
+  .sc-text span { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-link { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 
+  /* --- the dive: scroll flies the hero camera into the featured site, then cuts to THE WORK -- */
+  .dive-space, .dive-card, .dive-skip { display: none; }
+  :global(html.dive-on) .dive-space { display: block; }
+  :global(html.dive-on) .hero { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background-color: var(--bg, #07070a); }
+  :global(html.dive-on.dove) .hero { visibility: hidden; }
+  :global(html.dive-on) .hero-copy,
+  :global(html.dive-on) .feat,
+  :global(html.dive-on) .spot-legend,
+  :global(html.dive-on) .spot-tags { opacity: var(--ui, 1); }
+  :global(html.dive-on) .hero-copy { transform: translateX(calc((1 - var(--ui, 1)) * -70px)); }
+  :global(html.dive-on) .feat { transform: translateY(calc((1 - var(--ui, 1)) * 40px)); }
+  .hero.diving .hero-copy, .hero.diving .feat, .hero.diving .spot-tags { pointer-events: none; visibility: hidden; }
+  :global(html.dive-on) .dive-card {
+    display: flex; align-items: baseline; gap: 0.6em; position: absolute; z-index: 3; left: 0; right: 0; bottom: 13%;
+    justify-content: center; margin: 0; opacity: var(--card, 0); transform: translateY(calc((1 - var(--card, 0)) * 18px));
+    font: italic 900 clamp(2rem, 4.4vw, 3.6rem) / 1 var(--display); text-transform: uppercase; letter-spacing: 0.01em;
+    text-shadow: 0 2px 24px #000; pointer-events: none;
+  }
+  .dive-card b { color: var(--accent); }
+  .dive-card i { font-style: normal; color: var(--muted); }
+  .dive-card span { color: var(--ink); }
+  :global(html.dive-on) .dive-skip {
+    display: block; position: absolute; z-index: 3; right: var(--gut); bottom: 1.8rem; min-height: 40px; padding: 10px 14px;
+    border: 1px solid #2a2a35; background: rgba(7, 7, 10, 0.7); color: var(--ink); font-size: 0.72rem; letter-spacing: 0.2em;
+    text-transform: uppercase; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .hero.diving .dive-skip { opacity: 1; pointer-events: auto; }
+  .dive-black { position: fixed; inset: 0; z-index: 35; background: #000; opacity: 0; pointer-events: none; }
+
+  /* --- the morph before the garage: still image by default, pinned 3D scrub with html.morph-on */
+  .morph { position: relative; }
+  .morph-pin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 3rem 0 1rem; overflow: hidden; }
+  .morph-static {
+    width: min(560px, 88vw); height: auto; opacity: 0.92;
+    -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent);
+  }
+  .morph-stage { display: none; }
+  .morph-label { margin: 0; display: grid; justify-items: center; gap: 0.3rem; text-align: center; pointer-events: none; }
+  .morph-label span { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); }
+  .morph-label b { font-style: italic; font-weight: 900; text-transform: uppercase; font-size: clamp(1.4rem, 3vw, 2.2rem); color: var(--ink); text-shadow: 0 2px 20px #000; }
+  html.morph-on .morph { height: 300vh; }
+  html.morph-on .morph-pin { position: sticky; top: 0; height: 100vh; height: 100svh; z-index: 1; padding: 0; }
+  html.morph-on .morph-label { position: absolute; left: 0; right: 0; bottom: 6%; }
+  html.morph-on .morph-static { display: none; }
+  html.morph-on .morph-stage { display: block; position: absolute; inset: 0; }
+  .morph-stage > canvas { opacity: 1; }
+  html.morph-on .morph-label { opacity: var(--ml, 0); transform: translateY(calc((1 - var(--ml, 0)) * 14px)); }
+  /* the garage rises over the last part of the pin while the track slides aside, and reaches
+     the top as the pin lets go (no empty screen in between) */
+  html.morph-on #garage-teaser { position: relative; z-index: 2; margin-top: -88vh; }
+
+  /* phones: name, then the map, then the featured site, then the pitch */
+  @media (max-width: 760px) {
+    .hero { height: auto; min-height: 100svh; justify-content: flex-start; padding: 5.2rem 0 1.5rem; }
+    .hero-copy { display: contents; }
+    .eyebrow, .hero-title, .lead, .cta { margin-inline: 4vw; }
+    .eyebrow { order: 1; } .hero-title { order: 2; }
+    .spot { order: 3; position: relative; inset: auto; height: min(36svh, 70vw); margin: 0.6rem 0 0.8rem; }
+    .feat { order: 4; position: relative; left: auto; right: auto; bottom: auto; margin: 0 4vw; grid-template-columns: auto minmax(0, 1fr); }
+    .lead { order: 5; margin-top: 1rem; }
+    .cta { order: 6; margin-top: 1rem; }
+    .spot-legend { display: none; }
+    .sc-link { grid-column: 1 / -1; }
+    .spot-canvas { right: 4vw; left: 4vw; width: auto; top: 50%; }
+    .ht-1, .ht-2 { font-size: clamp(2.6rem, 13vw, 3.6rem); }
+  }
   /* --- LED screen (the garage teaser's board) ------------------------------------- */
   /* --accent is registered so the per-project colour can transition */
   @property --accent { syntax: '<color>'; inherits: true; initial-value: #00d2be; }
@@ -613,7 +750,6 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
   .foot-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; padding: 1.6rem 0 5rem; color: var(--muted); font-size: 0.72rem; letter-spacing: 0.14em; }
 
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; gap: 1.2rem; min-height: auto; padding-top: 6rem; }
     .driver { grid-template-columns: 1fr; gap: 3rem; }
     .driver-photo { max-width: 420px; }
     .oc-strip { grid-template-columns: 1fr; }
@@ -624,7 +760,6 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
   @media (max-width: 620px) {
     .links a:not(.lock) { display: none; }
     .contact .row { flex-direction: column; }
-    .sc-link { display: none; }
   }
 </style>
 
@@ -636,6 +771,7 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
   import { initTiming, type TimingProject } from '../scripts/timing';
   import { speedTrails } from '../scripts/speedtrails';
   import { initMap, type MapApi } from '../scripts/deploymap';
+  import type { HeroMap3D } from '../scripts/heromap3d';
   import { API_BASE } from '../lib/api';
   import { initReaction } from '../scripts/reaction';
   import { track } from '../scripts/track';
@@ -648,40 +784,51 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
   document.getElementById('year')!.textContent = String(new Date().getFullYear());
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // --- lights out: 5 reds one by one, random hold, all out -------------------
+  // --- lights out: 5 reds one by one (0.35 s apart), a short random hold, all out: ≤ 3 s in all ---------
+  // Fires `lightsout` on window when it ends (detail: { shown, skipped }), and also when it never shows, so
+  // whatever comes next (e.g. the 3D map camera) can start from that one event. html[data-lights-out] marks it done.
   function lightsOut(): Promise<void> {
     const el = document.getElementById('lights');
-    if (!el) return Promise.resolve();
-    const done = () => { el.classList.add('gone'); };
-    // skip on repeat visits this session, deep links, or reduced motion
-    let seen = false;
-    try { seen = sessionStorage.getItem('lightsOut') === '1'; sessionStorage.setItem('lightsOut', '1'); } catch {}
-    if (seen || location.hash || reduced) { done(); return Promise.resolve(); }
+    const html = document.documentElement;
+    const fire = (shown: boolean, skipped: boolean) => { html.dataset.lightsOut = 'done'; window.dispatchEvent(new CustomEvent('lightsout', { detail: { shown, skipped } })); };
+    if (!el || !html.classList.contains('lights-on')) { fire(false, false); return Promise.resolve(); }
+    try { localStorage.setItem('lightsOut', '1'); } catch {}   // once per visitor
+    // the clock runs from when the intro first painted, not from when this script got going
+    const lag = performance.now() - ((window as unknown as { __lightsT0?: number }).__lightsT0 ?? performance.now());
+    if (lag > 3500) { el.classList.add('gone'); html.classList.remove('lights-on'); fire(false, false); return Promise.resolve(); }   // the failsafe already let it go
+    el.style.animation = 'none';   // the script is alive: no failsafe needed
 
     const pods = Array.from(el.querySelectorAll('.pod'));
     const refls = Array.from(el.querySelectorAll('.refl'));
     const txt = document.getElementById('lights-txt')!;
+    const hero = document.querySelector('.hero');
     const timers: number[] = [];
     return new Promise((resolve) => {
-      const finish = () => {
+      let over = false;
+      const end = (skipped: boolean) => {
+        if (over) return; over = true;
         timers.forEach(clearTimeout);
-        pods.forEach((p) => p.classList.remove('on'));
-        refls.forEach((r) => r.classList.remove('on'));
-        el.style.setProperty('--heat', '0');
-        txt.textContent = 'LIGHTS OUT';
-        el.classList.add('go');
-        resolve();
-        setTimeout(done, 800);
+        removeEventListener('keydown', onKey); el.removeEventListener('click', onClick);
+        if (skipped) { el.classList.add('gone'); html.classList.remove('lights-on'); }   // skip: gone at once
+        else {   // lights out: the flash, then the camera punches through into the hero
+          pods.forEach((p) => p.classList.remove('on')); refls.forEach((r) => r.classList.remove('on'));
+          el.style.setProperty('--heat', '0'); txt.textContent = 'LIGHTS OUT';
+          el.classList.add('go'); hero?.classList.add('arrive');
+          setTimeout(() => { el.classList.add('gone'); html.classList.remove('lights-on'); hero?.classList.remove('arrive'); }, 520);
+        }
+        fire(true, skipped); resolve();
       };
-      document.getElementById('lights-skip')!.addEventListener('click', finish, { once: true });
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); end(true); } };
+      const onClick = () => end(true);   // the skip button sits inside, so any click on the intro skips it
+      addEventListener('keydown', onKey); el.addEventListener('click', onClick);
+      const T0 = 150, STEP = 350;
       pods.forEach((p, i) => timers.push(window.setTimeout(() => {
-        p.classList.add('on');
-        refls[i]?.classList.add('on');
+        p.classList.add('on'); refls[i]?.classList.add('on');
         el.style.setProperty('--heat', String((i + 1) / 5));
         if (i === 0) txt.textContent = 'STAND BY';
-      }, 500 + i * 650)));
-      // the hold after the fifth light is random, like the real thing
-      timers.push(window.setTimeout(finish, 500 + 4 * 650 + 700 + Math.random() * 900));
+      }, Math.max(0, T0 + i * STEP - lag))));
+      // a short hold after the fifth light, random like the real thing (0.4–0.7 s): out by 2.25 s, clear by 2.8 s
+      timers.push(window.setTimeout(() => end(false), Math.max(0, T0 + 4 * STEP + 400 + Math.random() * 300 - lag)));
     });
   }
 
@@ -801,19 +948,249 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
     document.getElementById('skills')!.innerHTML = (c.skills ?? []).map((s) => `<li>${esc(s)}</li>`).join('');
   });
 
-  // --- hero map + timing screen: one shared selection. It cycles like a TV broadcast until
-  //     you take over (tower click, Q/E, map click); the Auto button turns cycling back on.
+  // --- hero map: the project sites (those with lat/lon) on a 3D map of Malaysia. The featured
+  //     site cycles every 4.5 s; hovering a tag or the featured bar takes over for 9 s.
+  //     Loaded after first paint. No WebGL: the 2D dot map instead.
   (() => {
-    const spot = document.getElementById('spot');
-    const mapCanvas = document.getElementById('deploy-map') as HTMLCanvasElement | null;
-    const tagEl = document.getElementById('spot-tag');
-    const titleEl = document.getElementById('spot-title');
-    const placeEl = document.getElementById('spot-place');
-    const linkEl = document.getElementById('spot-link') as HTMLAnchorElement | null;
+    const spot = document.getElementById('spot')!;
+    const feat = document.getElementById('feat')!;
+    const tagEl = document.getElementById('spot-tag')!;
+    const titleEl = document.getElementById('spot-title')!;
+    const placeEl = document.getElementById('spot-place')!;
+    const linkEl = document.getElementById('spot-link') as HTMLAnchorElement;
+    const CYCLE_MS = 4500, HOLD_MS = 9000;
+    const phone = () => matchMedia('(max-width: 760px)').matches;
+    const models: Record<string, string> = JSON.parse(document.getElementById('hero')!.dataset.models ?? '{}');
+    const casePages = new Set((document.getElementById('projects')!.dataset.cases ?? '').split(',').filter(Boolean));
+
+    let sites: Project[] = [];
+    let api: { setActive(i: number): void } | null = null;
+    let at = -1, holdUntil = 0, onScreen = true, diving = false;
+    const href = (p: Project) => (casePages.has(p.id) ? `/case/${p.id}/` : `#${p.id}`);
+
+    function feature(i: number, manual = false) {
+      if (!sites.length) return;
+      if (manual) holdUntil = performance.now() + HOLD_MS;
+      const next = (i + sites.length) % sites.length;
+      if (next === at) return;
+      at = next;
+      const p = sites[at];
+      api?.setActive(at);
+      spot.style.setProperty('--accent', p.color);
+      feat.style.setProperty('--accent', p.color);
+      document.getElementById('hero')!.style.setProperty('--accent', p.color); // the dive's title card
+      tagEl.textContent = p.tag;
+      titleEl.textContent = p.title;
+      placeEl.textContent = [p.location, p.status].filter(Boolean).join(' · ');
+      linkEl.href = href(p);
+    }
+    // a site without its own case-study page opens it in the timing screen instead
+    spot.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.tg');
+      if (a?.hash) { e.preventDefault(); openCase(a.hash.slice(1)); }
+    });
+    linkEl.addEventListener('click', (e) => {
+      const id = linkEl.hash.slice(1);
+      if (sites.some((p) => p.id === id)) { e.preventDefault(); openCase(id); }
+    });
+    feat.addEventListener('pointerenter', () => (holdUntil = performance.now() + HOLD_MS));
+    new IntersectionObserver(([en]) => (onScreen = en.isIntersecting)).observe(spot);
+    if (!reduced) setInterval(() => {
+      if (onScreen && !diving && !document.hidden && performance.now() > holdUntil) feature(at + 1);
+    }, CYCLE_MS);
+
+    const fallback2D = () => {
+      const c = document.getElementById('deploy-map') as HTMLCanvasElement;
+      c.hidden = false;
+      (document.getElementById('deploy-3d') as HTMLElement).hidden = true;
+      const m: MapApi = initMap(c, sites, (i) => feature(i, true));
+      api = m;
+      m.setActive(Math.max(at, 0));
+    };
+
+    // after first paint and once the page is idle: fetch three.js + the map data in parallel
+    const afterPaint = (fn: () => void) => {
+      const go = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+      if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    };
+    const mod = new Promise<typeof import('../scripts/heromap3d')>((res, rej) => afterPaint(() => import('../scripts/heromap3d').then(res, rej)));
+    mod.catch(() => {}); // a failed import is handled below
+
+    // lights out hands straight over to the map: the camera is already sweeping in
+    let lightsAt = -1, map3d: HeroMap3D | null = null;
+    addEventListener('lightsout', (e) => {
+      const d = (e as CustomEvent<{ shown: boolean; skipped: boolean }>).detail;
+      if (!d?.shown) return;
+      lightsAt = performance.now();
+      map3d?.refit();
+      map3d?.intro();
+    });
+
+    // --- the dive: over 120vh of scroll the camera flies from the map into the featured site,
+    //     lands on its station, then cuts through black to THE WORK with that project selected.
+    //     Desktop only; never with reduced motion. The hero is fixed over a spacer sized so
+    //     #work starts exactly where the dive ends, so scrolling back up reverses it.
+    function enableDive(map: HeroMap3D) {
+      const html = document.documentElement;
+      const hero = document.getElementById('hero')!;
+      const space = document.getElementById('dive-space')!;
+      const black = document.getElementById('dive-black')!;
+      const card = document.getElementById('dive-card')!;
+      const skip = document.getElementById('dive-skip')!;
+      const work = document.getElementById('work')!;
+      const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const navH = () => (document.querySelector('.titlebar') as HTMLElement | null)?.offsetHeight ?? 60;
+      let D = 1, pS = 0, raf = 0, last = 0, cut = false, picked = '', sy = scrollY, lastUi = '', lastCard = '', lastBo = '';
+
+      const layout = () => {
+        D = Math.round(innerHeight * 1.2);
+        const before = work.getBoundingClientRect().top;
+        space.style.height = '0px';
+        const top0 = work.getBoundingClientRect().top + scrollY;
+        space.style.height = `${Math.max(0, D + navH() - top0)}px`; // lands with the section title just under the nav
+        // keep what's on screen in place if the page was already scrolled (reload, deep link)
+        if (scrollY > 2) scrollBy({ top: work.getBoundingClientRect().top - before, behavior: 'instant' as ScrollBehavior });
+        sy = scrollY;
+      };
+      const tick = (now: number) => {
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+        const raw = Math.min(1, Math.max(0, sy / D));
+        pS += (raw - pS) * (1 - Math.exp(-dt * 9));
+        if (Math.abs(raw - pS) < 0.0008) pS = raw;
+        const nowCut = sy >= D - 1;
+        if (nowCut !== cut) {
+          cut = nowCut;
+          html.classList.toggle('dove', cut);
+          map.setHidden(cut);
+          black.style.transition = 'none';
+          black.style.opacity = '1'; lastBo = '';
+          if (cut) { void black.offsetWidth; black.style.transition = 'opacity .45s ease .06s'; black.style.opacity = '0'; }
+        }
+        if (cut) pS = 1;
+        diving = pS > 0.002;
+        hero.classList.toggle('diving', pS > 0.1);
+        // custom properties cascade through the whole hero: write them only when they change
+        const ui = (1 - ss(0, 0.12, pS)).toFixed(3), cd = (ss(0.74, 0.86, pS) * (1 - ss(0.95, 1, pS))).toFixed(3);
+        if (ui !== lastUi) { hero.style.setProperty('--ui', ui); lastUi = ui; }
+        if (cd !== lastCard) { hero.style.setProperty('--card', cd); lastCard = cd; }
+        const bo = ss(0.9, 1, pS).toFixed(3);
+        if (!cut && bo !== lastBo) { black.style.opacity = bo; lastBo = bo; }
+        map.setDive(cut ? 1 : pS);
+        // THE WORK opens on this project: select it in the timing tower before the cut
+        const site = sites[at];
+        if (pS > 0.6 && site && picked !== site.id) {
+          picked = site.id;
+          contentReady.then((c) => { const i = c.projects.findIndex((p) => p.id === site.id); if (i >= 0) pick(i); });
+        }
+        if (pS < 0.05) picked = '';
+        raf = pS === raw || cut ? 0 : requestAnimationFrame(tick);
+      };
+      const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+      const p = sites[at];
+      let cardFor = '';
+      const setCard = () => {   // runs on scroll: touch the DOM only when the site changed
+        const s = sites[at];
+        if (!s || cardFor === s.id) return;
+        cardFor = s.id;
+        document.getElementById('dc-code')!.textContent = s.tag;
+        document.getElementById('dc-loc')!.textContent = s.location ?? '';
+      };
+      if (p) setCard();
+      const out = () => scrollTo({ top: D, behavior: 'instant' as ScrollBehavior });
+      skip.addEventListener('click', out);
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && diving && !cut) out(); });
+      addEventListener('scroll', () => { sy = scrollY; if (!diving) setCard(); wake(); }, { passive: true });
+      addEventListener('resize', () => { layout(); wake(); });
+      new ResizeObserver(() => layout()).observe(document.getElementById('live')!);
+      html.classList.add('dive-on');
+      layout();
+      wake();
+    }
+
+    // --- the morph: on the way to the garage the same canvas (same WebGL context) moves into
+    //     #morph, and scroll scrubs the map's dots into the Sepang circuit, then slides it aside
+    function enableMorph(map: HeroMap3D) {
+      const html = document.documentElement;
+      const sec = document.getElementById('morph')!;
+      const stage = document.getElementById('morph-stage')!;
+      const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      // already at / past it (deep link, reload): keep the still image rather than shift the page
+      if (sec.getBoundingClientRect().top < innerHeight * 1.2) return;
+      html.classList.add('morph-on');
+      let near = false, raf = 0, last = 0, pS = -1, sy = scrollY, top = 0, range = 1, lastMl = '';
+      // the section's place in the page, measured when the page changes size (not every frame)
+      const measure = () => {
+        let t = 0;
+        for (let e: HTMLElement | null = sec; e; e = e.offsetParent as HTMLElement | null) t += e.offsetTop;
+        top = t; range = Math.max(1, sec.offsetHeight - innerHeight); sy = scrollY;
+      };
+      measure();
+      new ResizeObserver(measure).observe(document.body);
+      const raw = () => Math.min(1, Math.max(0, (sy - top) / range));
+      const tick = (now: number) => {
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+        const target = raw();
+        pS = pS < 0 ? target : pS + (target - pS) * (1 - Math.exp(-dt * 10));
+        if (Math.abs(target - pS) < 0.0008) pS = target;
+        map.setMorph(pS);
+        const ml = (ss(0.42, 0.5, pS) * (1 - ss(0.56, 0.62, pS))).toFixed(3);
+        if (ml !== lastMl) { sec.style.setProperty('--ml', ml); lastMl = ml; }
+        raf = near && pS !== target ? requestAnimationFrame(tick) : 0;
+      };
+      const wake = () => { if (near && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting === near) return;
+        near = e.isIntersecting;
+        if (near) { map.enterMorph(stage); pS = -1; wake(); } else map.leaveMorph();
+      }, { rootMargin: '40% 0px' }).observe(sec);
+      addEventListener('scroll', () => { sy = scrollY; wake(); }, { passive: true });
+      addEventListener('resize', () => { measure(); wake(); });
+    }
+
+    contentReady.then(async (c) => {
+      sites = c.projects.filter((p) => p.lat != null && p.lon != null);
+      if (!sites.length) return;
+      feature(0);
+      let m: typeof import('../scripts/heromap3d');
+      try { m = await mod; } catch { fallback2D(); return; }
+      if (!m.hasWebGL()) { fallback2D(); return; }
+      try {
+        const map: HeroMap3D = await m.initHeroMap3D({
+          canvas: document.getElementById('deploy-3d') as HTMLCanvasElement,
+          box: spot, tags: document.getElementById('spot-tags')!,
+          sites: sites.map((p) => ({ id: p.id, tag: p.tag, color: p.color, lat: p.lat!, lon: p.lon!, href: href(p), label: `${p.tag}: ${p.title}, ${p.location ?? ''}`, model: models[p.id] })),
+          mobile: phone,
+          // the map stays right of the name + pitch (whichever reaches furthest)
+          // (layout offsets, not rects: the intro's zoom and the hero exit transform the copy)
+          clearLeft: () => {
+            const hero = document.getElementById('hero')!;
+            return Math.max(...['.ht-1', '.ht-2', '#tagline', '.hero .cta .btn:last-child'].map((q) => {
+              let el = document.querySelector(q) as HTMLElement | null, x = el?.offsetWidth ?? 0;
+              while (el && el !== hero) { x += el.offsetLeft; el = el.offsetParent as HTMLElement | null; }
+              return x;
+            }));
+          },
+          onHover: (i) => feature(i, true),
+          onReady: () => spot.classList.add('ready'),
+        });
+        api = map; map3d = map;
+        map.setActive(at);
+        if (lightsAt >= 0 && performance.now() - lightsAt < 1500) map.intro();
+        if (!reduced && !phone()) enableDive(map);
+        if (!reduced && !phone()) enableMorph(map);
+      } catch (err) {
+        console.warn('3D map unavailable, using the 2D map', err);
+        fallback2D();
+      }
+    });
+  })();
+
+  // --- your work: the timing screen. It cycles like a TV broadcast until you take over
+  //     (tower click, Q/E); the Auto button turns cycling back on.
+  (() => {
     const host = document.getElementById('projects')!;
 
     let projects: Project[] = [];
-    let map: MapApi | null = null;
     let idx = -1, timer = 0, auto = false, inView = false, hovering = false;
     const counted = new Set<string>();
 
@@ -822,15 +1199,9 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       const next = (i + n) % n;
       if (next === idx) return;
       idx = next;
-      map?.setActive(idx);
       tv?.show(idx);
       const p = projects[idx];
       if (!p) return;
-      spot?.style.setProperty('--accent', p.color);
-      if (tagEl) tagEl.textContent = p.tag;
-      if (titleEl) titleEl.textContent = p.title;
-      if (placeEl) placeEl.textContent = [p.location, p.lat == null ? 'nationwide' : ''].filter(Boolean).join(' · ');
-      if (linkEl) linkEl.href = `#${p.id}`;
       if (inView && !counted.has(p.id)) { counted.add(p.id); track('project', p.id); } // stats: projects actually seen
     }
     const tick = () => {
@@ -843,7 +1214,6 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       tick();
     }
     pick = (i: number) => { setAuto(false); select(i); };
-    linkEl?.addEventListener('click', (e) => { e.preventDefault(); if (projects[idx]) openCase(projects[idx].id); });
 
     // the screen powers on once the lights are out and your projects are loaded
     Promise.all([lightsOut(), contentReady]).then(([, c]) => {
@@ -855,7 +1225,6 @@ const caseIds = (await getCollection('cases')).filter((c) => import.meta.env.DEV
       const cases = new Set((host.dataset.cases ?? '').split(',').filter(Boolean));
       tv = initTiming(host, projects as TimingProject[], { onPick: (i) => pick(i), autoMs: AUTO_MS, cases });
       tv.onAutoToggle(() => setAuto(!auto));
-      if (mapCanvas) map = initMap(mapCanvas, projects, (i) => pick(i));
 
       // hovering the screen holds the current project; Q/E (or arrows) switch while it's on screen
       host.addEventListener('pointerenter', () => { hovering = true; tick(); });

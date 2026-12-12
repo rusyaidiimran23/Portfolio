@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the hood</title>
+<meta name="claude:search" content="A realistic, scroll-driven cinematic 3D sequence for an IoT engineering portfolio. One sensor reading travels through four night-time locations lit by real HDRI photos: a weather station on a rainy rooftop, a cell tower against a city skyline, a server room, and a city billboard showing the live dashboard, ending on a simple four-step recap diagram. Viewers scroll to drive the camera and switch between projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;1,700;1,900&family=Share+Tech+Mono&family=Doto:wght@700&display=swap">
+<style>
+/* VOICE: onboard broadcast at night — real places, few plain words
+   IDEA: one reading's lap through four real locations, cut like a film
+   PICTURE: HDRI-lit sets with real models: rooftop station, cell tower, server room, billboard
+   COLOUR+TYPE: site tokens — #07070a, teal/purple/amber/pink sectors, F1 red; Titillium 900 italic, Share Tech Mono, Doto
+   LAYOUT: sticky full-screen stage, letterbox, lower-third card, progress strip, recap diagram at the end */
+:root{color-scheme:dark;--bg:#07070a;--panel:#0c0c11;--line:#22222b;--ink:#f3f3f5;--mute:#8b8b98;--red:#e10600;--pink:#ff2bd6;--amber:#ffb000;--teal:#00d2be;--purple:#b14cff;--green:#39ff6a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Titillium Web','Segoe UI',system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#run{position:relative;height:900vh}
+.stick{position:sticky;top:0;height:100vh;overflow:hidden;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ol{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;transition:opacity .5s}
+.ol i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px rgba(255,255,255,.08),0 0 14px currentColor}
+.ol span{padding:4px 12px;background:rgba(7,7,10,.82);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);font:12px/1.3 'Share Tech Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none;z-index:3;opacity:1}
+.bar{position:absolute;left:0;right:0;height:6.5vh;background:#000;z-index:4}.bar.t{top:0}.bar.b{bottom:0}
+.card{position:absolute;left:max(5vw,20px);bottom:calc(6.5vh + 86px);max-width:min(600px,88vw);z-index:5;transition:opacity .6s,transform .6s}
+.card.off{opacity:0;transform:translateY(14px)}
+.sec{font:12px/1 'Share Tech Mono',monospace;letter-spacing:.32em;text-transform:uppercase;color:var(--amber);display:flex;align-items:center;gap:10px}
+.sec i{display:inline-block;width:16px;height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 3px,transparent 3px 5px);transform:skewX(-20deg)}
+.card h2{margin:8px 0 6px;font:italic 900 clamp(52px,7.5vw,112px)/.9 'Titillium Web',sans-serif;text-transform:uppercase;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+.card p{margin:0;max-width:40ch;font:600 clamp(17px,1.5vw,21px)/1.4 'Titillium Web',sans-serif;text-shadow:0 1px 16px rgba(0,0,0,.9)}
+.strip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6.5vh + 14px);z-index:5;width:min(720px,92vw);transition:opacity .6s}
+.strip.off{opacity:0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative}
+.steps::before{content:"";position:absolute;left:12.5%;right:12.5%;top:21px;height:2px;background:#2a2a35}
+#dot{position:absolute;top:16px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,43,214,.35),0 0 18px #ff2bd6;transform:translateX(-50%);left:12.5%}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font:11px/1 'Share Tech Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);transition:color .4s}
+.st svg{width:44px;height:44px;padding:9px;border-radius:50%;background:#0c0c11;border:1px solid #2a2a35;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:border-color .4s,background .4s}
+.st.on{color:var(--c)}.st.on svg{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,#0c0c11)}
+.st.done{color:#c9c9d4}
+.title{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;z-index:6;transition:opacity .7s;padding:0 20px}
+.title.off{opacity:0;pointer-events:none}
+.ey{font:12px/1 'Share Tech Mono',monospace;letter-spacing:.32em;text-transform:uppercase;color:var(--amber)}
+.title h1{margin:0;font:italic 900 clamp(56px,10vw,150px)/.88 'Titillium Web',sans-serif;text-transform:uppercase;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.7)}
+.title p{margin:0;max-width:44ch;color:#c9c9d4;text-shadow:0 1px 12px #000}
+.sw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sw button,.btn{min-height:44px;padding:0 26px;font:italic 700 15px/1 'Titillium Web',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:#16161e;border:0;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);cursor:pointer}
+.sw button[aria-pressed=true],.btn.red{background:var(--red);color:#fff}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cue{font:12px/1 'Share Tech Mono',monospace;letter-spacing:.3em;color:var(--mute)}
+#load{font:700 15px/1 Doto,'Share Tech Mono',monospace;color:var(--green);letter-spacing:.08em;min-height:16px}
+.skip{position:absolute;right:max(4vw,16px);top:calc(6.5vh + 16px);z-index:6;font:12px/1 'Share Tech Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);background:rgba(7,7,10,.7);border:1px solid #2a2a35;padding:10px 14px;cursor:pointer;min-height:40px}
+.recap{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:28px;padding:0 20px;background:radial-gradient(ellipse at center,rgba(7,7,10,.78),rgba(7,7,10,.94));transition:opacity .8s}
+.recap.off{opacity:0;pointer-events:none}
+.recap h2{margin:0;text-align:center;font:italic 900 clamp(34px,5vw,72px)/.95 'Titillium Web',sans-serif;text-transform:uppercase}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,28px);max-width:1040px}
+.fc{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 16px;background:#0c0c11;border-top:3px solid var(--c)}
+.fc:not(:last-child)::after{content:"→";position:absolute;right:calc(-1 * clamp(8px,2vw,28px) / 2 - 7px);top:34px;color:var(--mute);font-size:18px}
+.fc svg{width:40px;height:40px;stroke:var(--c);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fc b{font:italic 900 22px/1 'Titillium Web',sans-serif;text-transform:uppercase;color:var(--c)}
+.fc span{font-size:14px;line-height:1.4;color:#d4d4de}
+.facts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font:700 18px/1 Doto,'Share Tech Mono',monospace;color:var(--green);letter-spacing:.06em}
+.facts span{padding:8px 14px;background:#030805;border:1px solid #123a1f}
+.racts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.credits{padding:18px max(4vw,16px);font:12px/1.6 'Share Tech Mono',monospace;color:var(--mute);border-top:1px solid var(--line)}
+.credits a{color:#c9c9d4}
+.kerb{height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 28px,#f3f3f5 28px 56px)}
+@media(max-width:760px){.flow{grid-template-columns:1fr 1fr}.fc:nth-child(2)::after{display:none}.st span{display:none}.card{bottom:calc(6.5vh + 78px)}.card h2{font-size:50px}}
+</style>
+<div id="run">
+<div class="stick">
+  <canvas id="gl" aria-label="Realistic 3D sequence: a sensor reading travels from a weather station, through a cell tower and a server room, to a city billboard"></canvas>
+  <div id="labels"></div>
+  <div id="fade"></div>
+  <div class="bar t"></div><div class="bar b"></div>
+  <div class="title" id="title">
+    <div class="ey">04 · Telemetry — how it's wired</div>
+    <h1>Under the hood</h1>
+    <p>Follow one reading from a sensor in the field to the screen my client watches. Same four steps, every project.</p>
+    <div class="sw" id="sw" role="group" aria-label="Project"></div>
+    <div id="load">LOADING 0%</div>
+    <div class="cue">SCROLL TO START ▼</div>
+  </div>
+  <button class="skip" id="skip" type="button">Skip to summary ↓</button>
+  <div class="card off" id="card"><div class="sec"><i></i><span id="cs"></span></div><h2 id="ch"></h2><p id="cp"></p></div>
+  <div class="strip off" id="strip"><div class="steps" id="steps"><div id="dot"></div></div></div>
+  <div class="recap off" id="recap">
+    <div class="ey" style="text-align:center" id="rey"></div>
+    <h2>Four steps. Every project.</h2>
+    <div class="flow" id="flow"></div>
+    <div class="facts" id="facts"></div>
+    <div class="racts"><button class="btn red" id="replay" type="button">Watch again ↑</button></div>
+  </div>
+</div>
+</div>
+<div class="credits">3D models (CC BY 4.0, via Sketchfab): Weather Station by TrentPierce · NEON's Micrometeorological Station by NEONscience · Cell Tower by hippostance · telecom tower by unmanned.lifemail · Server room (high poly) by Scarecrow_original · Metal Billboard by Jotrain · Solar Panel by aero3d.org · Electrical Boxes by outlier_spa. HDRIs (CC0) from Poly Haven: Rooftop Night, Shanghai Bund.</div>
+<div class="kerb" aria-hidden="true"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+{
+const THREE = await import('three');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { RGBELoader } = await import('three/addons/loaders/RGBELoader.js');
+const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+const { GroundedSkybox } = await import('three/addons/objects/GroundedSkybox.js');
+const { EffectComposer } = await import('three/addons/postprocessing/EffectComposer.js');
+const { RenderPass } = await import('three/addons/postprocessing/RenderPass.js');
+const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
+const { ShaderPass } = await import('three/addons/postprocessing/ShaderPass.js');
+const { OutputPass } = await import('three/addons/postprocessing/OutputPass.js');
+
+const ICON = {
+  sensor: '<svg viewBox="0 0 24 24"><path d="M12 22V6M6 6h12M8 6 6.5 3M16 6l1.5-3"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M8 22h8"/></svg>',
+  tower: '<svg viewBox="0 0 24 24"><path d="M12 11v11M8 22l4-11 4 11"/><circle cx="12" cy="9" r="1.4"/><path d="M8.5 5.5a5 5 0 0 0 0 7M15.5 5.5a5 5 0 0 1 0 7M5.5 3a9 9 0 0 0 0 12M18.5 3a9 9 0 0 1 0 12"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/><path d="M12 15v-4M10.3 12.7 12 11l1.7 1.7"/></svg>',
+  screen: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8M6 12l3-3 2 2 3-4 4 5"/></svg>'
+};
+const SECT = [
+  { name: 'Sensors', css: 'var(--teal)', hex: '#00d2be', icon: 'sensor' },
+  { name: 'Network', css: 'var(--purple)', hex: '#b14cff', icon: 'tower' },
+  { name: 'Cloud', css: 'var(--amber)', hex: '#ffb000', icon: 'cloud' },
+  { name: 'Dashboard', css: 'var(--pink)', hex: '#ff2bd6', icon: 'screen' }
+];
+const P = {
+  trx: { label: 'TRX City', sensor: 'compact', screen: ['TRX AIR QUALITY', 'AQI · RAINTREE PLAZA', 'PM2.5 trend'],
+    say: ['Two all-in-one stations measure the air at TRX: dust, gases, weather and noise.', 'A 4G SIM sends each reading out every 5 minutes.', 'Kunak Cloud stores it and works out the air quality index.', 'TRX sees it live. Public LED screens are next.'],
+    tags: [['Air quality station', 'Solar panel'], ['Cell tower'], ['Cloud servers'], ['Live dashboard']],
+    recap: ['2 stations at Raintree + MRT Plaza', '4G, every 5 minutes', 'Kunak Cloud + AQI calculation', 'Live dashboards for TRX'],
+    facts: ['2 STATIONS', 'EVERY 5 MIN', 'SOLAR POWERED'] },
+  rht: { label: 'RHT Mine', sensor: 'tripod', screen: ['RHT MINE PORTAL', 'RAIN mm · PIT STATION', 'Rainfall today'],
+    say: ['A weather station and two rain gauges log conditions at an open-pit tin mine.', 'The logger pushes an hourly file out over 4G.', 'My FastAPI service files it into PostgreSQL, with no duplicates.', 'The mine team watches it live on the portal I built.'],
+    tags: [['Weather station', 'Solar panel'], ['Cell tower'], ['Servers'], ['Live portal']],
+    recap: ['GMX500 + 2 rain gauges, Bivocom logger', 'Hourly CSV over 4G (FTP)', 'FastAPI + PostgreSQL, de-duplicated', 'Portal: KPIs, map, wind rose, AI briefings'],
+    facts: ['3 STATIONS', 'HOURLY', 'END TO END'] }
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = matchMedia('(max-width: 760px)').matches;
+const $ = id => document.getElementById(id);
+const canvas = $('gl'), stick = canvas.parentElement, labels = $('labels');
+
+// overlays that don't need 3D
+$('steps').insertAdjacentHTML('beforeend', SECT.map((s, i) => `<div class="st" id="st${i}" style="--c:${s.css}">${ICON[s.icon]}<span>${s.name}</span></div>`).join(''));
+$('sw').innerHTML = Object.keys(P).map(k => `<button type="button" data-k="${k}" aria-pressed="false">${P[k].label}</button>`).join('');
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('load').textContent = '3D NEEDS WEBGL'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 2000);
+
+// post: bloom + film (grain, vignette, chromatic fringe)
+const composer = new EffectComposer(renderer);
+const rpass = new RenderPass(new THREE.Scene(), camera); composer.addPass(rpass);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.4, 3.5); composer.addPass(bloom);
+const film = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, ca: { value: 0.0016 } },
+  vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float time,grain,ca;varying vec2 vUv;
+  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time*7.)*43758.5453);}
+  void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*ca*(1.+r*4.);
+  vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);
+  c*=1.-smoothstep(.18,.7,r)*.75;c+=(h(vUv*vec2(1920.,1080.))-.5)*grain;gl_FragColor=vec4(c,1.);}`
+});
+composer.addPass(film); composer.addPass(new OutputPass());
+
+// loading with real progress
+const manager = new THREE.LoadingManager();
+const bytes = {}; let shownPct = 0;
+function progress(url, e) { bytes[url] = [e.loaded, e.total || e.loaded]; let a = 0, b = 0; for (const k in bytes) { a += bytes[k][0]; b += bytes[k][1]; } const pct = Math.min(99, Math.round(a / 21e6 * 100)); if (pct > shownPct) { shownPct = pct; $('load').textContent = 'LOADING ' + pct + '%'; } }
+const gltf = new GLTFLoader(manager); gltf.setMeshoptDecoder(MeshoptDecoder);
+const rgbe = new RGBELoader(manager);
+const BLOB = {"billboard.glb": "0f95717b4622bf26f88e3eaa2a0923e5", "boxes.glb": "cc9ab40523fcb0d3c000da3356ba46e6", "celltower.glb": "7d27208df733c739e558fe3367d4cd1b", "lattice.glb": "69dd0589d91790ec7bf08ef28798573f", "metstation.glb": "bf131e0ce7ee1f417396557d24975596", "serverroom.glb": "987312b13ef563104779a094c7206dca", "solar.glb": "a73b869358e8490bdffface210b76a18", "station_compact.glb": "b7c48964845bff86bde9904c3224e264"};
+const loadG = f => new Promise((res, rej) => gltf.load('/_blob/' + BLOB[f], g => res(g.scene), e => progress(f, e), rej));
+async function loadH(f) {
+  const r = await fetch('assets/' + f); if (!r.ok) throw new Error('hdr ' + r.status);
+  const total = +r.headers.get('content-length') || 8.7e6; const rd = r.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; progress(f, { loaded: got * 0.75, total: total * 0.75 }); }
+  const b64 = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin = atob(b64.trim()); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const d = rgbe.parse(u8.buffer);
+  const t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type);
+  t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = true;
+  t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true; return t;
+}
+
+const [hRoof, hCity, mCompact, mTripod, mTower, mLattice, mRoom, mBoard, mSolar, mBoxes] = await Promise.all([
+  loadH('rooftop.hdr.txt'), loadH('city.hdr.txt'), loadG('station_compact.glb'), loadG('metstation.glb'), loadG('celltower.glb'),
+  loadG('lattice.glb'), loadG('serverroom.glb'), loadG('billboard.glb'), loadG('solar.glb'), loadG('boxes.glb')
+]).catch(e => { $('load').textContent = 'COULD NOT LOAD 3D ASSETS'; throw e; });
+$('load').textContent = 'READY';
+
+// helpers
+function prep(o, { shadows = true } = {}) { o.traverse(c => { if (c.isMesh) { c.castShadow = shadows; c.receiveShadow = true; if (c.material) { c.material.envMapIntensity = c.material.envMapIntensity ?? 1; } } }); return o; }
+function fit(o, height) { const b = new THREE.Box3().setFromObject(o); const s = height / (b.max.y - b.min.y); o.scale.multiplyScalar(s); o.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(o); const c = b2.getCenter(new THREE.Vector3()); o.position.x -= c.x; o.position.z -= c.z; o.position.y -= b2.min.y; const w = new THREE.Group(); w.add(o); return w; }
+function topOf(o) { return new THREE.Box3().setFromObject(o).max.y; }
+function setEnv(scene, hdr, { ground = true, height = 14, radius = 120, intensity = 1, bg = 1, rot = 0 } = {}) {
+  scene.environment = hdr; scene.environmentIntensity = intensity; scene.environmentRotation.y = rot;
+  if (ground) { const sky = new GroundedSkybox(hdr, height, radius); sky.position.y = height - 0.01; sky.rotation.y = rot; sky.material.color.setScalar(bg); scene.add(sky); }
+  else { scene.background = hdr; scene.backgroundIntensity = bg; }
+}
+function wetGround(scene, size = 60, op = 0.55) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(size, 64), new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.12, metalness: 0.0, transparent: true, opacity: op }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.005; m.receiveShadow = true; scene.add(m); return m;
+}
+function rain(scene, n = mobile ? 900 : 2200, area = 18, h = 14) {
+  const pos = new Float32Array(n * 6), spd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (Math.random() - .5) * area, y = Math.random() * h, z = (Math.random() - .5) * area; pos.set([x, y, z, x + 0.02, y - 0.35, z], i * 6); spd[i] = 9 + Math.random() * 5; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.28 })); l.frustumCulled = false; scene.add(l);
+  return { l, tick(dt, cam) { const a = geo.attributes.position.array; l.position.set(cam.x, 0, cam.z); for (let i = 0; i < n; i++) { const k = i * 6; a[k + 1] -= spd[i] * dt; a[k + 4] -= spd[i] * dt; if (a[k + 4] < 0) { a[k + 1] += h; a[k + 4] += h; } } geo.attributes.position.needsUpdate = true; } };
+}
+function blinker(scene, pos, color, size = 0.05, rate = 2, phase = 0) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 8), new THREE.MeshBasicMaterial({ color })); m.position.copy(pos); scene.add(m);
+  const pl = new THREE.PointLight(color, 0, 6); pl.position.copy(pos); scene.add(pl);
+  return t => { const on = Math.sin(t * rate * 6.283 + phase) > 0.2 ? 1 : 0; m.visible = !!on; pl.intensity = on * 3; };
+}
+function shots(list) { // [u, [pos], [look]]
+  const S = list.map(([u, p, l]) => ({ u, p: new THREE.Vector3(...p), l: new THREE.Vector3(...l) }));
+  const curve = new THREE.CatmullRomCurve3(S.map(s => s.p), false, 'centripetal');
+  return u => { let k = 0; while (k < S.length - 2 && u > S[k + 1].u) k++; const a = S[k], b = S[k + 1]; let e = Math.min(1, Math.max(0, (u - a.u) / (b.u - a.u))); e = e * e * (3 - 2 * e);
+    return { pos: curve.getPoint((k + e) / (S.length - 1)), look: a.l.clone().lerp(b.l, e) }; };
+}
+
+// the reading (packet)
+const pkt = new THREE.Group();
+const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff })); pkt.add(pCore);
+const pHalo = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); pkt.add(pHalo);
+const pLight = new THREE.PointLight(0xff2bd6, 6, 8); pkt.add(pLight);
+const TRAIL = 40; const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
+const tc = new Float32Array(TRAIL * 3); for (let i = 0; i < TRAIL; i++) { const c = new THREE.Color().lerpColors(new THREE.Color(0xff2bd6), new THREE.Color(0xff6a00), i / TRAIL).multiplyScalar(1 - i / TRAIL); tc.set([c.r, c.g, c.b], i * 3); }
+trailGeo.setAttribute('color', new THREE.BufferAttribute(tc, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending })); trail.frustumCulled = false;
+
+// ---------- SET 1: SENSORS (rooftop) ----------
+const s1 = new THREE.Scene(); setEnv(s1, hRoof, { height: 10, radius: 70, intensity: 0.8, bg: 0.3, rot: 2.4 }); wetGround(s1, 40, 0.45);
+const moon = new THREE.DirectionalLight(0xbfd0ff, 1.4); moon.position.set(-6, 12, 5); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); s1.add(moon);
+mTripod.traverse(c => { if (c.name === 'Object_2') c.visible = false; });
+const tripod = fit(prep(mTripod), 3.4); const compact = fit(prep(mCompact), 2.6);
+const solar = fit(prep(mSolar), 1.1); solar.position.set(1.9, 0, -0.9); solar.rotation.y = -0.6; s1.add(solar);
+const boxes = fit(prep(mBoxes), 0.9); boxes.position.set(-1.6, 0, -1.2); boxes.rotation.y = 0.5; s1.add(boxes);
+s1.add(tripod, compact);
+const rain1 = rain(s1);
+const ledFns1 = [];
+let s1Head = new THREE.Vector3(0, 2.5, 0);
+function setSensor(kind) { tripod.visible = kind === 'tripod'; compact.visible = kind === 'compact'; const h = topOf(kind === 'tripod' ? tripod : compact); s1Head = new THREE.Vector3(0, h * 0.86, 0); }
+ledFns1.push(blinker(s1, new THREE.Vector3(-1.45, 0.62, -1.05), 0x39ff6a, 0.025, 1.2));
+const cam1 = shots([[0, [9, 2.4, 10], [0, 1.6, 0]], [0.35, [5, 1.7, 5.5], [0, 1.6, 0]], [0.7, [2.2, 2.3, 2.4], [0, 2.2, 0]], [1, [1.1, 2.6, 1.3], [0, 2.5, 0]]]);
+
+// ---------- SET 2: NETWORK (city, cell tower) ----------
+const s2 = new THREE.Scene(); setEnv(s2, hCity, { height: 22, radius: 260, intensity: 0.8, bg: 0.4 }); wetGround(s2, 120, 0.4);
+const key2 = new THREE.DirectionalLight(0xffd9b0, 1.2); key2.position.set(20, 40, 10); key2.castShadow = !mobile; key2.shadow.mapSize.set(2048, 2048); Object.assign(key2.shadow.camera, { left: -25, right: 25, top: 40, bottom: -5, far: 120 }); s2.add(key2);
+const tower = fit(prep(mTower), 30); s2.add(tower);
+const lattice = fit(prep(mLattice, { shadows: false }), 34); lattice.position.set(-48, 0, -70); s2.add(lattice);
+const tTop = topOf(tower);
+const ledFns2 = [blinker(s2, new THREE.Vector3(0, tTop + 0.3, 0), 0xff1a1a, 0.18, 0.6), blinker(s2, new THREE.Vector3(-48, 34.2, -70), 0xff1a1a, 0.35, 0.6, 1.5)];
+const rings = []; for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 8, 96), new THREE.MeshBasicMaterial({ color: 0xb14cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); r.rotation.x = Math.PI / 2; r.position.y = tTop - 2.5; s2.add(r); rings.push(r); }
+const rain2 = rain(s2, mobile ? 700 : 1600, 30, 20);
+const cam2 = shots([[0, [44, 2.5, 14], [0, 13, 0]], [0.4, [30, 3.5, 2], [0, 17, 0]], [0.75, [16, 14, -4], [0, tTop - 3, 0]], [1, [7, tTop - 1, 5], [0, tTop - 2, 0]]]);
+
+// ---------- SET 3: CLOUD (server room) ----------
+const s3 = new THREE.Scene(); s3.environment = hCity; s3.environmentIntensity = 0.35; s3.background = new THREE.Color(0x020204); s3.fog = new THREE.FogExp2(0x020204, 0.035);
+const room = prep(mRoom, { shadows: false }); room.scale.setScalar(0.01); s3.add(room); room.updateMatrixWorld(true);
+const rb = new THREE.Box3().setFromObject(room); const floorY = 0; const roomZ0 = 0, roomZ1 = -29;
+s3.add(new THREE.AmbientLight(0x404060, 0.25));
+const aisle = []; for (let i = 0; i < 6; i++) { const z = THREE.MathUtils.lerp(-2, -30, i / 5); const c = i % 2 ? 0x00d2be : 0x6a8cff; const l = new THREE.PointLight(c, 16, 10); l.position.set(0, 4.5, z); s3.add(l); aisle.push(l); }
+const amber = new THREE.PointLight(0xffb000, 10, 10); s3.add(amber);
+const ledGeo = new THREE.BoxGeometry(0.025, 0.012, 0.012); const leds = new THREE.InstancedMesh(ledGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), 900); const ledCol = [new THREE.Color(0x39ff6a), new THREE.Color(0x00d2be), new THREE.Color(0xffb000), new THREE.Color(0x6a8cff)];
+{ const m = new THREE.Matrix4(); for (let i = 0; i < 900; i++) { const side = i % 2 ? 1 : -1; m.makeTranslation(side * (1.05 + Math.random() * 0.1), floorY + 0.3 + Math.random() * 1.9, THREE.MathUtils.lerp(roomZ0, roomZ1, Math.random())); leds.setMatrixAt(i, m); leds.setColorAt(i, ledCol[i % 4]); } }
+// rack LEDs come from the model's own lights
+const cam3 = shots([[0, [1.2, 2.1, -3], [0, 2, -22]], [0.45, [-0.8, 1.7, -9], [0, 2.4, -32]], [1, [0, 3.2, -19], [0, 3.1, -32]]]);
+
+// ---------- SET 4: DASHBOARD (city billboard) ----------
+const s4 = new THREE.Scene(); setEnv(s4, hCity, { height: 22, radius: 260, intensity: 0.8, bg: 0.4 }); wetGround(s4, 120, 0.5);
+const key4 = new THREE.DirectionalLight(0xffd9b0, 1); key4.position.set(-15, 30, 20); key4.castShadow = !mobile; key4.shadow.mapSize.set(2048, 2048); Object.assign(key4.shadow.camera, { left: -15, right: 15, top: 20, bottom: -5 }); s4.add(key4);
+const board = fit(prep(mBoard), 12); board.rotation.y = -Math.PI / 2; s4.add(board); board.updateMatrixWorld(true);
+const bb = new THREE.Box3().setFromObject(board);
+// screen texture
+const sc = document.createElement('canvas'); sc.width = 1600; sc.height = 520; const sctx = sc.getContext('2d');
+const stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 8;
+let series = Array.from({ length: 60 }, (_, i) => 30 + Math.sin(i / 5) * 9 + Math.random() * 5);
+let boardOn = 0;
+function drawScreen() { const m = P[cur].screen, c = sctx; c.fillStyle = '#07070a'; c.fillRect(0, 0, 1600, 520);
+  c.fillStyle = '#ff2bd6'; c.font = 'italic 900 64px "Titillium Web", sans-serif'; c.fillText(m[0], 60, 100);
+  c.fillStyle = '#ffb000'; c.font = '34px "Share Tech Mono", monospace'; c.fillText(m[1], 60, 160);
+  c.fillStyle = '#39ff6a'; c.font = '700 230px Doto, monospace'; c.fillText(Math.round(series[series.length - 1]), 50, 400);
+  c.fillStyle = '#8b8b98'; c.font = '26px "Share Tech Mono", monospace'; c.fillText((m[2] + ' · sample data').toUpperCase(), 60, 480);
+  c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 2; for (let y = 200; y <= 440; y += 60) { c.beginPath(); c.moveTo(560, y); c.lineTo(1540, y); c.stroke(); }
+  c.strokeStyle = '#ff2bd6'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); series.forEach((v, i) => { const x = 560 + i * 16.4, y = 450 - v * 5.2; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+  c.fillStyle = '#e10600'; c.fillRect(0, 500, 1600, 20); stex.needsUpdate = true; }
+const screenMat = new THREE.MeshBasicMaterial({ map: stex, toneMapped: false, color: 0x000000 });
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat); s4.add(screen);
+const sLight = new THREE.PointLight(0xff2bd6, 0, 30); s4.add(sLight);
+// fit the screen to the billboard panel (front face, upper part)
+{ const w = (bb.max.x - bb.min.x) * 0.9, hgt = w / (1600 / 520); const y = bb.max.y - hgt / 2 - (bb.max.y - bb.min.y) * 0.035; const z = bb.max.z + 0.02;
+  screen.scale.set(w, hgt, 1); screen.position.set((bb.min.x + bb.max.x) / 2, y, z); sLight.position.set(screen.position.x, y, z + 4); }
+const rain4 = rain(s4, mobile ? 700 : 1600, 30, 20);
+const sp = screen.position;
+const cam4 = shots([[0, [sp.x - 16, 1.7, sp.z + 22], [sp.x, sp.y - 1, sp.z]], [0.45, [sp.x - 6, 3, sp.z + 14], [sp.x, sp.y, sp.z]], [0.75, [sp.x + 2, sp.y - 0.8, sp.z + 9], [sp.x - 3.2, sp.y + 0.6, sp.z]], [1, [sp.x - 20, 2.2, sp.z + 30], [sp.x, sp.y - 1.5, sp.z]]]);
+
+// ---------- sets + reading paths ----------
+const SETS = [
+  { scene: s1, cam: cam1, exp: 0.5, rain: rain1, leds: ledFns1,
+    path: () => new THREE.CatmullRomCurve3([s1Head.clone(), s1Head.clone().add(new THREE.Vector3(0.3, 1.5, -0.4)), s1Head.clone().add(new THREE.Vector3(1.5, 6, -4)), new THREE.Vector3(4, 16, -14)]), go: [0.62, 0.98],
+    tags: () => [[(compact.visible ? compact : tripod), 0.55, 0], [solar, 1.2, 0]] },
+  { scene: s2, cam: cam2, exp: 0.42, rain: rain2, leds: ledFns2,
+    path: () => new THREE.CatmullRomCurve3([new THREE.Vector3(18, 2, 8), new THREE.Vector3(8, tTop * 0.5, 5), new THREE.Vector3(0.6, tTop - 2, 0.6), new THREE.Vector3(-4, tTop + 6, -6), new THREE.Vector3(-14, tTop + 22, -20)]), go: [0.18, 0.62], hold: true,
+    tags: () => [[tower, 0.75, 0]] },
+  { scene: s3, cam: cam3, exp: 0.9, leds: [],
+    path: () => new THREE.CatmullRomCurve3([new THREE.Vector3(0.4, 2.2, -4), new THREE.Vector3(0.2, 1.8, -12), new THREE.Vector3(0, 2.6, -24), new THREE.Vector3(0, 3.2, -30.5)]), go: [0.12, 0.9],
+    tags: () => [[{ pos: new THREE.Vector3(0, 5.2, -31) }, 0, 0]] },
+  { scene: s4, cam: cam4, exp: 0.5, rain: rain4, leds: [],
+    path: () => new THREE.CatmullRomCurve3([new THREE.Vector3(sp.x - 30, sp.y + 26, sp.z - 10), new THREE.Vector3(sp.x - 10, sp.y + 8, sp.z + 6), new THREE.Vector3(sp.x, sp.y, sp.z + 0.3)]), go: [0.05, 0.42],
+    tags: () => [[{ pos: new THREE.Vector3(sp.x, sp.y + screen.scale.y / 2 + 0.7, sp.z) }, 0, 0]] }
+];
+let curves = [];
+
+// ---------- project + HUD ----------
+let cur = 'trx', tagEls = [];
+function build(k) {
+  cur = k; const pj = P[k]; setSensor(pj.sensor); drawScreen();
+  curves = SETS.map(s => s.path());
+  labels.innerHTML = ''; tagEls = [];
+  SETS.forEach((s, i) => s.tags().forEach(([obj, f], j) => { const el = document.createElement('div'); el.className = 'ol'; el.style.color = SECT[i].hex; el.innerHTML = '<i></i><span></span>'; el.querySelector('span').textContent = pj.tags[i][j] || ''; if (!pj.tags[i][j]) return; labels.appendChild(el); tagEls.push({ el, set: i, obj, f }); }));
+  $('flow').innerHTML = SECT.map((s, i) => `<div class="fc" style="--c:${s.css}">${ICON[s.icon]}<b>${s.name}</b><span></span></div>`).join('');
+  [...$('flow').querySelectorAll('.fc span')].forEach((el, i) => el.textContent = pj.recap[i]);
+  $('facts').innerHTML = ''; pj.facts.forEach(f => { const s = document.createElement('span'); s.textContent = f; $('facts').appendChild(s); });
+  $('rey').textContent = pj.label + ' · the whole system';
+  document.querySelectorAll('#sw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  lastSec = -1;
+}
+$('sw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== cur) build(b.dataset.k); });
+const run = $('run');
+const scrollTo = p => { const r = run.getBoundingClientRect(); scrollTo_(window.scrollY + r.top + p * (r.height - innerHeight)); };
+const scrollTo_ = y => window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+$('skip').addEventListener('click', () => scrollTo(1)); $('replay').addEventListener('click', () => scrollTo(0));
+
+function size() { const w = stick.clientWidth, h = stick.clientHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); camera.aspect = w / h; camera.fov = w < 700 ? 55 : 40; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(stick); size();
+
+let target = 0, prog = 0, lastSec = -1, active = -1;
+const readScroll = () => { const r = run.getBoundingClientRect(); target = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+addEventListener('scroll', readScroll, { passive: true }); readScroll();
+
+// timeline: intro 0–0.05, four sets 0.05–0.89, recap 0.9–1
+const T0 = 0.05, T1 = 0.89, SL = (T1 - T0) / 4;
+const v = new THREE.Vector3(), tmp = new THREE.Vector3();
+const hist = []; let last = performance.now(), tk = 0;
+function frame(now) {
+  if (window.__dbg && window.__dbg.freeze) { requestAnimationFrame(frame); return; }
+  const dt = Math.min((now - last) / 1000, 0.05); last = now; const t = now / 1000;
+  prog += (target - prog) * (reduce ? 1 : Math.min(1, dt * 3.5));
+  const q = Math.min(0.9999, Math.max(0, (prog - T0) / (T1 - T0)));
+  const si = Math.min(3, Math.floor(q * 4)), u = q * 4 - si;
+  const S = SETS[si];
+  if (si !== active) { active = si; S.scene.add(pkt); S.scene.add(trail); rpass.scene = S.scene; renderer.toneMappingExposure = S.exp; hist.length = 0; }
+  const sh = S.cam(prog < T0 ? 0 : u); camera.position.copy(sh.pos);
+  if (!reduce) { camera.position.x += Math.sin(t * 0.7) * 0.03; camera.position.y += Math.sin(t * 1.1) * 0.025; }
+  camera.lookAt(sh.look);
+  // fades: dip to black between sets, and under title/recap
+  let f = 0; if (u < 0.08) f = 1 - u / 0.08; if (u > 0.92) f = (u - 0.92) / 0.08; if (prog < T0) f = 0.35; if (si === 0 && u < 0.08 && prog >= T0) f = 0.35 * (1 - u / 0.08);
+  $('fade').style.opacity = f.toFixed(3);
+  // reading
+  const [g0, g1] = S.go; const pu = Math.min(1, Math.max(0, (u - g0) / (g1 - g0)));
+  pkt.visible = u > g0 - 0.06 && (pu < 1 || si === 3);
+  const pp = curves[si].getPointAt(pu * pu * (3 - 2 * pu)); pkt.position.copy(pp);
+  pHalo.scale.setScalar(1 + Math.sin(t * 7) * 0.18);
+  hist.unshift(pp.clone()); if (hist.length > TRAIL) hist.length = TRAIL;
+  const ta = trailGeo.attributes.position.array; for (let i = 0; i < TRAIL; i++) { const h = hist[Math.min(i, hist.length - 1)]; ta.set([h.x, h.y, h.z], i * 3); } trailGeo.attributes.position.needsUpdate = true; trail.visible = pkt.visible;
+  // set-specific life
+  if (!reduce) { S.rain?.tick(dt, camera.position); S.leds.forEach(fn => fn(t)); }
+  if (si === 1) { const hit = u > 0.48 && u < 0.85; rings.forEach((r, i) => { const k = ((t * 0.7) + i / 3) % 1; r.scale.setScalar(0.4 + k * 3.2); r.material.opacity = hit ? (1 - k) * 0.7 : 0; }); }
+  if (si === 2) { amber.position.copy(pp).add(tmp.set(0, 0.4, 0)); amber.intensity = pkt.visible ? 10 : 0; leds.instanceMatrix.needsUpdate = false; if (!reduce) { const fl = Math.floor(t * 8); for (let i = 0; i < 40; i++) { const idx = (fl * 37 + i * 23) % 900; leds.setColorAt(idx, Math.random() > 0.5 ? ledCol[idx % 4] : new THREE.Color(0x111111)); } leds.instanceColor.needsUpdate = true; } }
+  if (si === 3) { const on = Math.min(1, Math.max(0, (u - 0.4) / 0.06)); if (on !== boardOn) { boardOn = on; screenMat.color.setScalar(0.12 + on * 0.88); } sLight.intensity = on * 40 * (1 + (u > 0.4 && u < 0.46 ? 2 : 0)); }
+  tk += dt; if (tk > 1.5 && si === 3) { tk = 0; if (!reduce) { series.push(Math.max(8, series[series.length - 1] + (Math.random() - 0.5) * 8)); series.shift(); drawScreen(); } }
+  film.uniforms.time.value = t;
+  composer.render();
+  // HUD
+  const inStory = prog >= T0 && prog < T1;
+  $('title').classList.toggle('off', prog > T0 * 0.7);
+  $('recap').classList.toggle('off', prog < 0.905);
+  $('card').classList.toggle('off', !inStory || u < 0.1 || u > 0.9);
+  $('strip').classList.toggle('off', !inStory);
+  $('skip').style.display = prog > 0.88 ? 'none' : '';
+  if (si !== lastSec) { lastSec = si; $('cs').textContent = 'Step ' + (si + 1) + ' of 4'; $('ch').textContent = SECT[si].name; $('ch').style.color = SECT[si].css; $('cp').textContent = P[cur].say[si]; }
+  $('dot').style.left = (12.5 + Math.min(1, q) * 75) + '%';
+  SECT.forEach((s, i) => { const el = $('st' + i); el.classList.toggle('on', i === si && inStory); el.classList.toggle('done', i < si); });
+  const w = stick.clientWidth, h = stick.clientHeight;
+  tagEls.forEach(o => { let vis = o.set === si && inStory && u > 0.12 && u < 0.88;
+    if (vis) { if (o.obj.pos) v.copy(o.obj.pos); else { const b = new THREE.Box3().setFromObject(o.obj); b.getCenter(v); v.y = b.min.y + (b.max.y - b.min.y) * o.f; } v.project(camera); vis = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.8; o.el.style.left = ((v.x + 1) / 2 * w) + 'px'; o.el.style.top = ((1 - v.y) / 2 * h) + 'px'; }
+    o.el.style.opacity = vis ? 1 : 0; });
+  requestAnimationFrame(frame);
+}
+if (location.hash === '#dbg') window.__dbg = { THREE, camera, composer, rpass, SETS, tower, board, room, compact, tripod, renderer };
+build('trx');
+// compile shaders for every set up front so cuts don't hitch
+SETS.forEach(s => renderer.compile(s.scene, camera));
+requestAnimationFrame(frame);
+document.fonts.ready.then(drawScreen);
+}
+</script>
+</body>
+</html>

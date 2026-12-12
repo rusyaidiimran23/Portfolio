@@ -1,66 +1,81 @@
 ---
-# Case study for STARS. Everything below is a template: replace the "✏️" notes with your own
-# words (aim for ~400 words in total), then set draft: false.
-lede: "My own initiative: one platform that takes in data from many different loggers and sources, so every station, whatever brand or link it uses, ends up on the same map, dashboards and alerts."
-# The diagram at the top, left to right. kind: field | link | cloud | app | people
+lede: "My own initiative: one platform for every station, whatever brand of logger or link it uses. It started as an internal tool and is now sold to clients as SaaS."
 architecture:
-  - label: "Loggers & data sources"
-    detail: "✏️ model / brand"
+  - label: "Field stations"
     kind: field
-  - label: "Ingest API"
-    detail: "✏️ model / brand"
+    icon: station
+    detail: "Many brands, many links"
+    specs: ["100+ stations, mostly JPS", "Campbell · Bivocom · Neon · SenseCAP LoRaWAN", "5 platforms integrated"]
+  - label: "Connectors"
+    kind: link
+    icon: api
+    detail: "One per source"
+    specs: ["SenseCAP: cloud API", "Neon: API", "Campbell: read over IP", "Bivocom: files over FTP"]
+    edge: "one schema"
+  - label: "Backend"
     kind: cloud
+    icon: server
+    detail: "FastAPI on the company server"
+    logos: ["fastapi", "python"]
+    specs: ["Runs the connectors", "Serves the dashboards"]
   - label: "Database"
-    detail: "✏️ model / brand"
     kind: cloud
-  - label: "Dashboard, map & alerts"
-    detail: "✏️ model / brand"
+    icon: database
+    detail: "Logger-agnostic PostgreSQL"
+    logos: ["postgresql"]
+    specs: ["Clients → sites → stations → loggers → sensors", "One time-series store"]
+  - label: "Dashboard"
     kind: app
+    icon: map
+    detail: "Built with Astro"
+    logos: ["astro"]
+    specs: ["Station map", "Status cards", "Data tables", "Connector dashboards"]
   - label: "Users"
-    detail: "✏️ model / brand"
     kind: people
-architectureNote: "✏️ One line on how data moves through it, e.g. readings every 10 minutes over 4G."
-# Headline numbers for the results strip (leave empty to hide it)
+    icon: people
+    detail: "Surechem + SaaS clients"
+    specs: ["Internal team", "Clients on subscription"]
+architectureNote: "Each source keeps its own route in: a vendor API, the logger's own IP address, or files over FTP. STARS's connectors bring them all into one PostgreSQL database, so every station ends up on the same map and dashboards."
 results:
-  - value: "✏️ 3"
-    label: "stations installed"
-  - value: "✏️ 99%"
-    label: "data availability"
-draft: true
+  - value: "100+"
+    label: "stations connected"
+  - value: "5"
+    label: "platforms integrated"
+  - value: "3"
+    label: "ways in: API, IP, FTP"
+  - value: "1"
+    label: "place for every station"
+draft: false
 ---
 
 ## Overview
 
-My own initiative: one platform that takes in data from many different loggers and sources, so every station, whatever brand or link it uses, ends up on the same map, dashboards and alerts.
-
-> ✏️ **What** (about 60 words): who the client is, what they needed, where it is, and when it ran.
+STARS (Telemetry, Alerts & Reporting) is a platform I started at Surechem in 2025. It brings every station we look after into one place, whatever brand of logger or link it uses. It began as an internal tool. It's now in daily use, with over 100 stations connected, mostly for JPS (Jabatan Pengairan dan Saliran, the Department of Irrigation and Drainage), and it's being sold to clients as SaaS.
 
 ## The challenge
 
-> ✏️ **Why** (about 80 words): what problem were they trying to solve? What made it hard:
-> the site, the weather, power, access, deadlines, budget, data quality?
+Before STARS, station data was scattered. Each manufacturer had its own platform, and some projects had their own one-off dashboards. Checking on a network of stations meant logging in to several systems, each with its own layout and export format. It was all very messy.
+
+Bringing it together was the hard part. Every platform shares its data differently, so pulling it out takes real knowledge of data transfer and protocols. On top of that, the company was also pushing me into sales. I had to build STARS while juggling field installations, sales and presales.
 
 ## My role
 
 **Initiator & full-stack developer**
 
-> ✏️ About 40 words: what you personally owned, who you worked with, and the decisions you made.
+I started STARS and built its foundation myself. I wrote the documentation first: the user requirements, the functional specification, the system design and database schema, and a user guide. I held Q&A sessions with my senior to learn how each existing platform worked and how to get data out of it. I wrote the code with AI-assisted tooling (Claude Code), but I designed and owned the architecture of the whole system. My senior is continuing the build now.
 
 ## How it works
 
-- Started and built on my own initiative to replace one-off dashboards per project
-- Ingests data from multiple, different loggers and sources, including the SenseCAP cloud API for LoRaWAN weather and soil nodes
-- Designed a logger-agnostic PostgreSQL schema: clients, sites, stations, loggers, sensors, time series
-- Dashboard with a station map, live status cards and data tables
+Every source gets its own connector. SenseCAP LoRaWAN weather and soil nodes come in through SenseCAP's cloud API, and Neon loggers through Neon's API. Campbell loggers are read directly over their IP address from their built-in web pages. Bivocom loggers send their files over FTP.
 
-> ✏️ **How** (about 120 words): walk through the diagram above. Why this hardware and these
-> links? How is it powered and protected? How does the data get from the field to the screen?
+Whatever the source, every reading lands in the same logger-agnostic PostgreSQL schema: clients, sites, stations, loggers, sensors and one time series. Adding a new brand only means writing a new connector. The database and the dashboards stay the same.
 
-## What went wrong, and what I learned
+The backend is FastAPI, running on the company's own server. The front end is built with Astro: a station map, live status cards, data tables, and a dashboard for each platform connector.
 
-> ✏️ About 60 words: one real problem on site or in the code, and how you fixed it.
+## What I learned
+
+The hardest problem wasn't the code. It was understanding five different platforms well enough to get data out of each one reliably. Asking good questions early, and writing the requirements down before building, saved me from rebuilding later. I also learned to keep the core schema generic, so every new source plugs in without changing what's already there.
 
 ## Results
 
-> ✏️ About 40 words: what's live now, the numbers in the strip above, and what the client does
-> with the data.
+STARS is live and in daily use. Five platforms are integrated and more than 100 stations are connected, with more being added. What started as my own side initiative is now a product Surechem sells to its clients.

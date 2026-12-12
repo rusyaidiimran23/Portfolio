@@ -1,65 +1,77 @@
 ---
-# Case study for LKM. Everything below is a template: replace the "✏️" notes with your own
-# words (aim for ~400 words in total), then set draft: false.
-lede: "A digital operations system for cocoa farms: harvest yields, tree allocation and IoT soil monitoring in one place."
-# The diagram at the top, left to right. kind: field | link | cloud | app | people
+lede: "Lembaga Koko Malaysia's cocoa estates kept their tree records on paper grids. I turned them into a live map of every tree: 200+ plots across three estates."
 architecture:
-  - label: "Loggers & data sources"
-    detail: "✏️ model / brand"
+  - label: "Paper tree grids"
     kind: field
-  - label: "Ingest API"
-    detail: "✏️ model / brand"
-    kind: cloud
+    icon: file
+    detail: "Hand-marked surveys"
+    specs: ["One letter per tree", "x cocoa · c coconut · s sapling · m dead · o empty"]
+    edge: "checked against"
+  - label: "Satellite maps"
+    kind: field
+    icon: map
+    detail: "The real layout"
+    specs: ["Each plot traced by hand", "Rows matched to the ground"]
+    edge: "traced to"
+  - label: "GeoJSON"
+    kind: link
+    icon: file
+    detail: "Plots + trees"
+    specs: ["One shape per plot", "One point per tree"]
   - label: "Database"
-    detail: "✏️ model / brand"
     kind: cloud
-  - label: "Dashboard, map & alerts"
-    detail: "✏️ model / brand"
+    icon: database
+    detail: "Stored once, loaded live"
+    specs: ["The map reads from it on every load"]
+  - label: "Estate map"
     kind: app
-  - label: "Users"
-    detail: "✏️ model / brand"
+    icon: map
+    detail: "Every tree, on the map"
+    specs: ["Per-plot tree counts", "Cocoa, coconut, dead, replanting, empty"]
+  - label: "LKM"
     kind: people
-architectureNote: "✏️ One line on how data moves through it, e.g. readings every 10 minutes over 4G."
-# Headline numbers for the results strip (leave empty to hide it)
+    icon: people
+    detail: "Lembaga Koko Malaysia"
+    specs: ["Bagan Datuk · Jengka · Kota Kinabalu"]
+architectureNote: "Each paper grid was checked against satellite imagery and traced plot by plot into GeoJSON. The shapes live in the database, and the map loads them fresh every time it opens."
 results:
-  - value: "✏️ 3"
-    label: "stations installed"
-  - value: "✏️ 99%"
-    label: "data availability"
-draft: true
+  - value: "200+"
+    label: "plots digitised"
+  - value: "3"
+    label: "estates across Malaysia"
+  - value: "Every"
+    label: "tree on the map"
+  - value: "2"
+    label: "years (2025–2026)"
+draft: false
 ---
 
 ## Overview
 
-A digital operations system for cocoa farms: harvest yields, tree allocation and IoT soil monitoring in one place.
-
-> ✏️ **What** (about 60 words): who the client is, what they needed, where it is, and when it ran.
+Lembaga Koko Malaysia (LKM), the Malaysian Cocoa Board, needed one digital system to run its cocoa estates. Our team built that platform over 2025 and 2026. My part was the tree map: turning the estates' hardcopy tree-grid surveys into a live digital map of every tree. That covers more than 200 plots across three estates, in Bagan Datuk, Jengka and Kota Kinabalu.
 
 ## The challenge
 
-> ✏️ **Why** (about 80 words): what problem were they trying to solve? What made it hard:
-> the site, the weather, power, access, deadlines, budget, data quality?
+Every plot's trees were recorded by hand on a paper grid, with one letter per tree: x for cocoa, c for coconut, s for a sapling (replanting), m for a dead tree and o for an empty spot.
+
+Paper doesn't line up with the ground. Some rows were hard to read, and some plots on paper didn't match the real layout of the estate. A grid can't simply be typed in; each one has to be checked against where the trees actually stand.
 
 ## My role
 
-**System delivery**
+**Tree-map digitisation**
 
-> ✏️ About 40 words: what you personally owned, who you worked with, and the decisions you made.
+I digitised the tree grids and built the map data, working alongside a senior programmer on the wider platform.
 
 ## How it works
 
-- Delivered from requirements and system design through to FAT and installation
-- Migrated historical harvest-yield records per block into the new database
-- Tree allocation, user management and a redesigned tree map, plus IoT soil monitoring
+For each plot, I compared the paper grid with a satellite map of the estate and traced the plot on the map, one by one. The result is GeoJSON: an outline for each plot and a point for each tree, marked with what grows there.
 
-> ✏️ **How** (about 120 words): walk through the diagram above. Why this hardware and these
-> links? How is it powered and protected? How does the data get from the field to the screen?
+The GeoJSON is stored in the database, so the map always loads the latest version whenever the page opens. LKM can see every plot on one map and how many cocoa trees, coconut palms, dead trees, saplings and empty spots each one has.
 
-## What went wrong, and what I learned
+## What was hard, and what I learned
 
-> ✏️ About 60 words: one real problem on site or in the code, and how you fixed it.
+Nothing broke, but the paper fought back. Unclear rows and plots that didn't match the real layout meant every grid had to be checked by eye against the satellite view before I could trust it. What I learned: digitising old records is mostly careful checking. The satellite map was the source of truth, and the paper was the starting point.
 
 ## Results
 
-> ✏️ About 40 words: what's live now, the numbers in the strip above, and what the client does
-> with the data.
+More than 200 plots across three estates are now on one live map, with every tree in its place. What used to live in paper files is now something LKM can open, read and update.

@@ -10,6 +10,9 @@
 
 <style>
   .mascot { position: fixed; right: 14px; bottom: 10px; z-index: 40; display: grid; justify-items: end; pointer-events: none; }
+  /* out of the way while the home page's map dive plays: it would sit on top of the dive's Skip button */
+  .mascot { transition: opacity 0.3s, visibility 0.3s; }
+  :global(html:has(.hero.diving)) .mascot { opacity: 0; visibility: hidden; }
   .mascot[hidden] { display: none; }
   .m-body { pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; }
   .m-body :global(svg) { display: block; width: 88px; height: auto; }
@@ -54,6 +57,9 @@
     const blob = new Blob2D(document.getElementById('m-body')!, chief.look, 76, { line: 0.5, shade: true, fps: 30 }); // small, thin-line, shaded
     blob.svg.setAttribute('aria-hidden', 'true'); blob.svg.removeAttribute('role'); // the button's label names it
     addEventListener('pointermove', (e) => blob.lookAt(e.clientX, e.clientY), { passive: true });
+    // freeze while the page scrolls: every scroll frame goes to the page, the mascot picks up after
+    let still = 0;
+    addEventListener('scroll', () => { blob.paused = true; clearTimeout(still); still = window.setTimeout(() => (blob.paused = false), 220); }, { passive: true });
 
     let hideT = 0;
     const say = (text: string, mood: Mood = 'talk', ms = 4200) => {
@@ -68,6 +74,12 @@
     const io = new IntersectionObserver((entries) => {
       for (const en of entries) {
         if (!en.isIntersecting || seen.has(en.target.id)) continue;
+        // still under the pinned hero during the map's dive: look again after the next scroll
+        if (document.documentElement.matches('.dive-on:not(.dove)')) {
+          const t = en.target;
+          addEventListener('scroll', () => { io.unobserve(t); io.observe(t); }, { once: true, passive: true });
+          continue;
+        }
         seen.add(en.target.id);
         const line = SECTIONS.find(([id]) => id === en.target.id);
         if (line) say(line[1], line[2]);

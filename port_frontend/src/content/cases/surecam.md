@@ -1,66 +1,76 @@
 ---
-# Case study for SURECAM. Everything below is a template: replace the "✏️" notes with your own
-# words (aim for ~400 words in total), then set draft: false.
-lede: "My own initiative: turning ordinary CCTV into a smart camera."
-# The diagram at the top, left to right. kind: field | link | cloud | app | people
+lede: "SureCam is the computer-vision brand I started at Surechem: a proof of concept that turns an ordinary CCTV camera into one that spots weapons on its own, with the AI running right next to the camera."
 architecture:
-  - label: "CCTV cameras"
-    detail: "✏️ model / brand"
+  - label: "CCTV camera"
     kind: field
+    icon: camera
+    detail: "An ordinary camera"
+    specs: ["No special hardware", "Live video feed"]
+    edge: "video"
   - label: "Edge device"
-    detail: "✏️ model / brand"
     kind: field
+    icon: edge
+    brand: "NVIDIA"
+    detail: "Jetson, on site"
+    specs: ["Runs the model on every frame", "FP16, layer fusion, frame skipping", "~2× faster inference"]
   - label: "Detection model"
-    detail: "✏️ model / brand"
     kind: cloud
-  - label: "Events & alerts"
-    detail: "✏️ model / brand"
+    icon: ai
+    detail: "YOLOv8, trained by me"
+    specs: ["~2,000 labelled images", "Object detection: weapons", "Pose detection: fights"]
+  - label: "Alerts & dashboard"
     kind: app
-  - label: "Security / admin team"
-    detail: "✏️ model / brand"
+    icon: alert
+    detail: "Live, as it happens"
+    specs: ["Alert with a snapshot", "Streamed live"]
+  - label: "Surechem office"
     kind: people
-architectureNote: "✏️ One line on how data moves through it, e.g. readings every 10 minutes over 4G."
-# Headline numbers for the results strip (leave empty to hide it)
+    icon: people
+    detail: "Proof of concept"
+    specs: ["Still running in the office"]
+architectureNote: "The camera's feed goes straight to a Jetson next to it. The model checks every frame on the spot, and anything it flags pops up on the dashboard as an alert with a snapshot."
 results:
-  - value: "✏️ 3"
-    label: "stations installed"
-  - value: "✏️ 99%"
-    label: "data availability"
-draft: true
+  - value: "Oct 2025"
+    label: "started"
+  - value: "~2,000"
+    label: "training images"
+  - value: "~2×"
+    label: "faster on the Jetson"
+  - value: "1"
+    label: "camera live in the office"
+draft: false
 ---
 
 ## Overview
 
-My own initiative: turning ordinary CCTV into a smart camera. Edge AI on NVIDIA Jetson flags fights and weapons for residential and school monitoring, and a computer-vision attendance tracker logs who is on site.
-
-> ✏️ **What** (about 60 words): who the client is, what they needed, where it is, and when it ran.
+SureCam is Surechem's computer-vision brand, and I started it on my own initiative in October 2025. The first proof of concept turns an ordinary CCTV camera into a smart one. An AI model running on an NVIDIA Jetson watches the feed and flags weapons and fights, with residential and school monitoring in mind. It has been running in our office ever since.
 
 ## The challenge
 
-> ✏️ **Why** (about 80 words): what problem were they trying to solve? What made it hard:
-> the site, the weather, power, access, deadlines, budget, data quality?
+Most CCTV is only looked at after something has happened. The idea was to have the camera raise the alarm while it's happening.
+
+That came with three constraints. The model had to run in real time on a small device next to the camera, not on a big server. It had to work with ordinary cameras that people already have. And I had to build it alongside my day-to-day work, so time was tight.
 
 ## My role
 
 **Initiator & computer-vision developer**
 
-> ✏️ About 40 words: what you personally owned, who you worked with, and the decisions you made.
+I came up with the idea and built it from the ground up. I collected and labelled the training images, trained the model, got it running fast on the Jetson and streamed the results to a live dashboard.
 
 ## How it works
 
-- Started on my own initiative and built from the ground up
-- YOLOv8 pose + object detection for fight and knife detection
-- Attendance tracking with computer vision, straight from the camera feed
-- Roughly 2x faster inference on Jetson with FP16, layer fusion and frame skipping, streamed live to a dashboard
+The camera's video feed goes straight to an NVIDIA Jetson sitting next to it, so no footage has to travel anywhere to be checked.
 
-> ✏️ **How** (about 120 words): walk through the diagram above. Why this hardware and these
-> links? How is it powered and protected? How does the data get from the field to the screen?
+On the Jetson, a YOLOv8 model I trained on about 2,000 labelled images looks at every frame. Object detection picks out people and weapons, and pose detection tracks body keypoints to flag fights.
+
+Running that in real time on a small board took some work. I converted the model to FP16, fused its layers and skipped frames where nothing changes. That made inference roughly twice as fast.
+
+When the model spots something, an alert shows up live on the dashboard with a snapshot of the moment.
 
 ## What went wrong, and what I learned
 
-> ✏️ About 60 words: one real problem on site or in the code, and how you fixed it.
+About 2,000 images wasn't enough. I ran out of time to collect more, so the model works but needs more varied data (different lighting, angles and objects) before it's reliable. I also never got the time to polish it into a product. What I learned: in computer vision, the data is the real work, so plan the time for it first.
 
 ## Results
 
-> ✏️ About 40 words: what's live now, the numbers in the strip above, and what the client does
-> with the data.
+SureCam has been running on a camera in our office since October 2025. It proves that an ordinary CCTV camera and a small device on site can detect weapons live. It's the starting point for the SureCam brand.

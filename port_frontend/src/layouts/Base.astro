@@ -248,14 +248,17 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
       const leds = revs ? Array.from(revs.children) : [];
       const MAX = 342, GEAR_SPAN = MAX / 8;
       const glowA = document.querySelector<HTMLElement>('.amb-glow.a'), glowB = document.querySelector<HTMLElement>('.amb-glow.b');
-      let lastY = window.scrollY, lastT = performance.now(), v = 0, running = false, lastLit = -1;
+      let lastY = 0, lastT = performance.now(), v = 0, running = false, lastLit = -1, lastLim = false, gA = '', gB = '';
 
       // runs only while you scroll and while the revs coast down, then sleeps until the next scroll
+      // scrollY is read in the scroll event (styles are clean there), never in the frame after
+      // other scripts have written — that read would force an extra style recalc
+      let curY = 0;
       const tick = () => {
         const now = performance.now();
         const dt = Math.max(now - lastT, 1) / 1000;
-        const inst = Math.abs(window.scrollY - lastY) / dt; // px/s
-        lastY = window.scrollY; lastT = now;
+        const inst = Math.abs(curY - lastY) / dt; // px/s
+        lastY = curY; lastT = now;
         v += (inst - v) * (inst > v ? 0.25 : 0.05);          // quick to rev, slow to coast
         const kmh = Math.min(MAX, v * 0.12);
 
@@ -263,17 +266,20 @@ const leds = Array.from({ length: 15 }, (_, i) => (i < 5 ? 'g' : i < 10 ? 'r' : 
         const frac = g === 0 ? 0 : g === 8 ? kmh / MAX : (kmh % GEAR_SPAN) / GEAR_SPAN;
         const lit = Math.round(frac * leds.length);
         if (lit !== lastLit) { leds.forEach((el, i) => el.classList.toggle('on', i < lit)); lastLit = lit; }
-        revs?.classList.toggle('limiter', kmh > MAX - 6);
+        const lim = kmh > MAX - 6;
+        if (lim !== lastLim) { revs?.classList.toggle('limiter', lim); lastLim = lim; }
         // ambient glows sway smoothly up and down as you scroll (no jumps on long pages)
-        const sy = window.scrollY;
-        if (glowA) glowA.style.transform = `translate3d(0, ${(Math.sin(sy / 900) * 160).toFixed(1)}px, 0)`;
-        if (glowB) glowB.style.transform = `translate3d(0, ${(Math.cos(sy / 1200) * 200).toFixed(1)}px, 0)`;
+        const sy = curY;
+        const a = `translate3d(0, ${(Math.sin(sy / 900) * 160).toFixed(1)}px, 0)`, b = `translate3d(0, ${(Math.cos(sy / 1200) * 200).toFixed(1)}px, 0)`;
+        if (glowA && a !== gA) { glowA.style.transform = gA = a; }
+        if (glowB && b !== gB) { glowB.style.transform = gB = b; }
         if (inst < 1 && v < 2) { running = false; return; } // settled: stop until the next scroll
         requestAnimationFrame(tick);
       };
       const wake = () => { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(tick); } };
-      addEventListener('scroll', wake, { passive: true });
-      wake();
+      addEventListener('scroll', () => { curY = window.scrollY; wake(); }, { passive: true });
+      // first read in a frame, not while the page is still parsing (it would force the first layout early)
+      requestAnimationFrame(() => { curY = lastY = window.scrollY; wake(); });
     </script>
   </body>
 </html>

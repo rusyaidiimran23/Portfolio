@@ -162,6 +162,8 @@ export class Blob2D {
     new IntersectionObserver(([en]) => { this.onScreen = en.isIntersecting; }, { rootMargin: '100px' }).observe(this.svg);
   }
 
+  /** Hold the current pose (e.g. while the page scrolls); animation resumes where it was. */
+  paused = false;
   set(look: Partial<Look>) { this.look = { ...this.look, ...look }; this.build(); }
   setMood(m: Mood) { this.mood = m; this.mt = 0; }
   destroy() { cancelAnimationFrame(this.raf); this.svg.remove(); }
@@ -381,7 +383,7 @@ export class Blob2D {
 
   private frame(now: number) {
     this.raf = requestAnimationFrame(this.frame);
-    if (!this.onScreen) { this.last = now; return; }
+    if (!this.onScreen || this.paused) { this.last = now; return; }
     if (this.opts.fps < 60 && now - this.last < 1000 / this.opts.fps - 2) return; // frame cap for background blobs
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;

@@ -1,0 +1,36 @@
+// Line icons for the case-study architecture diagram (24x24, drawn in currentColor).
+// Add one here, then use it in a case study as `icon: name`.
+export const ICONS: Record<string, string> = {
+  sensor: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  particles: '<path stroke-width="3.2" d="M6 6h.01M12 4h.01M18 7h.01M8 12h.01M15 11h.01M20 13h.01M5 18h.01M12 18h.01M18 19h.01"/>',
+  gas: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/>',
+  weather: '<path d="M8 2.5V4M3 7.5h1.5M4.5 4l1 1M11.5 4l-1 1M5.6 10.5a3 3 0 1 1 5.3-2.6"/><path d="M8 20h9a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8.2 12.5 3.8 3.8 0 0 0 8 20z"/>',
+  rain: '<path d="M7 15a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17 15M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+  station: '<path d="M12 3v19M8 22h8M6 7h12v5H6zM9 15h6v3H9z"/>',
+  tripod: '<path d="M9 3h6v5H9zM12 8v3M12 11l-6 10M12 11l6 10M12 11v10"/>',
+  logger: '<path d="M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4"/>',
+  solar: '<path d="M4 14 6 5h12l2 9zM5 9.5h14M10 5l-1 9M14 5l1 9M12 14v5M8 21h8"/>',
+  battery: '<path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/>',
+  sim: '<path d="M7 3h7l4 4v14H7zM10 11h5v6h-5zM10 14h5M12.5 11v6"/>',
+  cell: '<circle cx="12" cy="9" r="1.4"/><path d="M12 10.5V22M8.5 22 12 10.5 15.5 22M9.6 18h4.8M8.3 5.5a5 5 0 0 0 0 7M15.7 5.5a5 5 0 0 1 0 7M5.3 2.8a9 9 0 0 0 0 12.4M18.7 2.8a9 9 0 0 1 0 12.4"/>',
+  radio: '<circle cx="12" cy="11" r="1.4"/><path d="M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.5 4.5a9 9 0 0 0 0 13M18.5 4.5a9 9 0 0 1 0 13M12 12.5V21"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path stroke-width="3" d="M12 19.5h.01"/>',
+  cloud: '<path d="M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 19z"/>',
+  server: '<path d="M4 4h16v6H4zM4 14h16v6H4zM11 7h6M11 17h6"/><path stroke-width="3" d="M7 7h.01M7 17h.01"/>',
+  database: '<path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  api: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  file: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"/>',
+  dashboard: '<path d="M3 4h18v13H3zM8 21h8M12 17v4M6 14l3-4 3 2 4-5 2 2"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+  alert: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
+  report: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
+  camera: '<path d="m3 7 13-3.5 2 6.5-13 3.5zM18 8.5l3-1M7 13l1 4h4M12 17v4M9 21h6"/>',
+  edge: '<path d="M5 5h14v14H5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/><path d="m12.8 8-2.6 4h3.6l-2.6 4"/>',
+  ai: '<path stroke-width="1" d="m5 6 7 3M5 6l7 9M5 12l7-3M5 12l7 3M5 18l7-9M5 18l7-3M12 9l7 3M12 15l7-3"/><path stroke-width="3.4" d="M5 6h.01M5 12h.01M5 18h.01M12 9h.01M12 15h.01M19 12h.01"/>',
+  people: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6 6 0 0 1 3.5 6"/>',
+  phone: '<path d="M7 2h10v20H7zM11 18.5h2"/>',
+  flag: '<path d="M5 22V3M5 4h13l-2.5 4.5L18 13H5"/>',
+};
+export const DEFAULT_ICON: Record<string, string> = { field: 'sensor', link: 'cell', cloud: 'cloud', app: 'dashboard', people: 'people' };
+

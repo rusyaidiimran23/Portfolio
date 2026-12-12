@@ -22,6 +22,24 @@ function collect() {
   fxEls = Array.from(document.querySelectorAll<HTMLElement>('[data-fx]'));
   layerEls = Array.from(document.querySelectorAll<HTMLElement>('[data-speed]'));
   driftEls = Array.from(document.querySelectorAll<HTMLElement>('.section-title, .case .f-photo img, .billboard, .case, .bigword'));
+  measure();
+}
+
+// where each block sits in the document (layout boxes: our own transforms don't move them).
+// Measured once and again whenever the page's size changes, so a scroll frame reads no layout
+// at all — just scrollY and arithmetic.
+type Box = { top: number; h: number };
+let fxBox: Box[] = [], layerBox: Box[] = [], driftBox: Box[] = [];
+const boxOf = (el: HTMLElement): Box => {
+  let top = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) top += e.offsetTop;
+  return { top, h: el.offsetHeight };
+};
+const selfMeasured = (el: HTMLElement) => el.classList.contains('case') || el.classList.contains('billboard');
+function measure() {
+  fxBox = fxEls.map((el) => boxOf(el.parentElement ?? el));
+  layerBox = layerEls.map((el) => boxOf(el.parentElement!));
+  driftBox = driftEls.map((el) => boxOf(selfMeasured(el) ? el : el.parentElement ?? el));
 }
 
 /** Tag elements that should animate (safe to call again after content renders). */
@@ -79,6 +97,17 @@ function addBigWords() {
   }
 }
 
+// last value written per element + property: unchanged values are not written again, so settled
+// blocks (finished entrances, locked cards) cost no style work while the page scrolls
+const written = new WeakMap<HTMLElement, Record<string, string>>();
+function put(el: HTMLElement, prop: 'clipPath' | 'transform' | 'translate' | 'scale' | 'opacity', v: string) {
+  let w = written.get(el);
+  if (!w) written.set(el, (w = {}));
+  if (w[prop] === v) return;
+  w[prop] = v;
+  el.style[prop] = v;
+}
+
 function start() {
   const heroCopy = document.querySelector<HTMLElement>('.hero-copy');
   const spot = document.querySelector<HTMLElement>('.spot');
@@ -95,18 +124,19 @@ function start() {
 
     const fx = fxEls, layers = layerEls, drift = driftEls; // cached — no DOM queries per frame
 
-    // --- read phase (measure parents: they aren't transformed by us, so no feedback jitter)
-    const fxRects = fx.map((el) => (el.parentElement ?? el).getBoundingClientRect());
-    const layerRects = layers.map((el) => el.parentElement!.getBoundingClientRect());
-    // cards + billboard measure themselves (we only move them sideways, so their own top is stable);
-    // titles + photos measure their parent (we move them vertically / inside a frame)
-    const self = (el: HTMLElement) => el.classList.contains('case') || el.classList.contains('billboard');
-    const driftRects = drift.map((el) => (self(el) ? el : el.parentElement ?? el).getBoundingClientRect());
+    // --- read phase: one scrollY read; positions come from the cached layout boxes
+    // (parents for most blocks, the element itself for cards + billboard)
+    const y = window.scrollY;
+    const rect = (b: Box) => ({ top: b.top - y, bottom: b.top - y + b.h, height: b.h });
+    const fxRects = fxBox.map(rect), layerRects = layerBox.map(rect), driftRects = driftBox.map(rect);
 
     // --- write phase
     const p = Math.min(1, window.scrollY / (vh * 0.9)); // hero exit
-    if (heroCopy) { heroCopy.style.transform = `translate3d(${-p * 120}px, ${-p * 160}px, 0)`; heroCopy.style.opacity = String(1 - p * 1.1); }
-    if (spot) { spot.style.transform = `translate3d(0, ${-p * 80}px, 0) scale(${1 - p * 0.15})`; spot.style.opacity = String(1 - p * 0.9); }
+    // the 3D map's dive (html.dive-on) pins the hero and runs its own exit
+    const pinned = document.documentElement.classList.contains('dive-on');
+    if (pinned && heroCopy?.style.transform) { heroCopy.style.transform = heroCopy.style.opacity = ''; if (spot) spot.style.transform = spot.style.opacity = ''; }
+    if (heroCopy && !pinned) { heroCopy.style.transform = `translate3d(${-p * 120}px, ${-p * 160}px, 0)`; heroCopy.style.opacity = String(1 - p * 1.1); }
+    if (spot && !pinned) { spot.style.transform = `translate3d(0, ${-p * 80}px, 0) scale(${1 - p * 0.15})`; spot.style.opacity = String(1 - p * 0.9); }
 
 
     fx.forEach((el, i) => {
@@ -117,22 +147,21 @@ function start() {
       const shift = (parseFloat(el.dataset.d ?? '0') / 1000) * 0.35;
       const e = ease(clamp((vh * 1.0 - r.top) / (vh * 0.7) - shift));
       const k = 1 - e;
-      const s = el.style;
       switch (el.dataset.fx) {
         case 'title':
-          s.clipPath = `inset(-20% -10% ${(k * 125 - 25).toFixed(1)}% -10%)`;
-          s.transform = `translate3d(0, ${(k * 90).toFixed(1)}%, 0) skewY(${(k * 9).toFixed(2)}deg)`;
+          put(el, 'clipPath', `inset(-20% -10% ${(k * 125 - 25).toFixed(1)}% -10%)`);
+          put(el, 'transform', `translate3d(0, ${(k * 90).toFixed(1)}%, 0) skewY(${(k * 9).toFixed(2)}deg)`);
           break;
         case 'wipe': {
           const x = e * 125;
-          s.clipPath = `polygon(0 0, ${x.toFixed(1)}% 0, ${(x - 25).toFixed(1)}% 100%, -25% 100%)`;
+          put(el, 'clipPath', `polygon(0 0, ${x.toFixed(1)}% 0, ${(x - 25).toFixed(1)}% 100%, -25% 100%)`);
           break;
         }
-        case 'rise': s.transform = `translate3d(0, ${(k * 140).toFixed(1)}px, 0)`; s.opacity = e.toFixed(3); break;
-        case 'left': s.transform = `translate3d(${(-k * 220 * sx).toFixed(1)}px, 0, 0) skewX(${(-k * 14).toFixed(2)}deg)`; s.opacity = e.toFixed(3); break;
-        case 'right': s.transform = `translate3d(${(k * 220 * sx).toFixed(1)}px, 0, 0) skewX(${(-k * 14).toFixed(2)}deg)`; s.opacity = e.toFixed(3); break;
-        case 'line': s.transform = `scaleX(${e.toFixed(3)})`; break;
-        case 'flick': s.opacity = String(flick(e)); break;
+        case 'rise': put(el, 'transform', `translate3d(0, ${(k * 140).toFixed(1)}px, 0)`); put(el, 'opacity', e.toFixed(3)); break;
+        case 'left': put(el, 'transform', `translate3d(${(-k * 220 * sx).toFixed(1)}px, 0, 0) skewX(${(-k * 14).toFixed(2)}deg)`); put(el, 'opacity', e.toFixed(3)); break;
+        case 'right': put(el, 'transform', `translate3d(${(k * 220 * sx).toFixed(1)}px, 0, 0) skewX(${(-k * 14).toFixed(2)}deg)`); put(el, 'opacity', e.toFixed(3)); break;
+        case 'line': put(el, 'transform', `scaleX(${e.toFixed(3)})`); break;
+        case 'flick': put(el, 'opacity', String(flick(e))); break;
       }
     });
 
@@ -142,7 +171,7 @@ function start() {
       if (r.bottom < -200 || r.top > vh + 200) return;
       const off = r.top + r.height / 2 - vh / 2;
       const scale = el.dataset.scale ? ` scale(${el.dataset.scale})` : '';
-      el.style.transform = `translate3d(0, ${(off * parseFloat(el.dataset.speed!) * 2).toFixed(1)}px, 0)${scale}`;
+      put(el, 'transform', `translate3d(0, ${(off * parseFloat(el.dataset.speed!) * 2).toFixed(1)}px, 0)${scale}`);
     });
 
     // continuous drift: nothing sits still while the page moves.
@@ -155,25 +184,25 @@ function start() {
       if (c.contains('bigword')) {
         // huge outlined word streams sideways — direction alternates per section
         const dir = el.parentElement!.id === 'about' || el.parentElement!.id === 'contact' ? 1 : -1;
-        el.style.transform = `translate3d(${(dir * pos * 55 - 20).toFixed(2)}vw, 0, 0)`;
+        put(el, 'transform', `translate3d(${(dir * pos * 55 - 20).toFixed(2)}vw, 0, 0)`);
       } else if (c.contains('section-title')) {
-        el.style.translate = `${(pos * -180 * sx).toFixed(1)}px 0`;       // big type slides sideways
+        put(el, 'translate', `${(pos * -180 * sx).toFixed(1)}px 0`);       // big type slides sideways
       } else if (c.contains('case')) {
         // one card at a time: it slides in from its side while arriving (lower part of
         // the screen), then locks in place — nothing slides back out
         const odd = Array.prototype.indexOf.call(el.parentElement!.children, el) % 2 === 0;
         const k = ease(clamp(1 - (pos - 0.02) / 0.6));      // 0 just below the screen … 1 settled
-        el.style.transform = k >= 1 ? '' : narrow
+        put(el, 'transform', k >= 1 ? '' : narrow
           ? `translate3d(0, ${((1 - k) * 70).toFixed(1)}px, 0)`             // phone: rise up
-          : `translate3d(${((1 - k) * (odd ? -22 : 22)).toFixed(2)}vw, 0, 0)`; // desktop: slide in from the side
-        el.style.opacity = (0.25 + 0.75 * k).toFixed(3);
+          : `translate3d(${((1 - k) * (odd ? -22 : 22)).toFixed(2)}vw, 0, 0)`); // desktop: slide in from the side
+        put(el, 'opacity', (0.25 + 0.75 * k).toFixed(3));
       } else if (el.tagName === 'IMG') {
         // individual translate/scale props, so they stack with the photo's own push-in animation
         // field photos only (screenshots must never be zoomed/cropped); gentler on phones
-        el.style.translate = `0 ${(pos * (narrow ? -30 : -80)).toFixed(1)}px`; el.style.scale = narrow ? '1.1' : '1.25';
+        put(el, 'translate', `0 ${(pos * (narrow ? -30 : -80)).toFixed(1)}px`); put(el, 'scale', narrow ? '1.1' : '1.25');
       } else {
         const k = ease(clamp(1 - (pos - 0.02) / 0.6));      // slides in from the right, then holds
-        el.style.transform = k < 1 ? `translate3d(${((1 - k) * 18 * sx).toFixed(2)}vw, 0, 0)` : '';
+        put(el, 'transform', k < 1 ? `translate3d(${((1 - k) * 18 * sx).toFixed(2)}vw, 0, 0)` : '');
       }
     });
 
@@ -181,7 +210,10 @@ function start() {
 
   request = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
   window.addEventListener('scroll', request, { passive: true });
-  window.addEventListener('resize', request, { passive: true });
+  window.addEventListener('resize', () => { measure(); request(); }, { passive: true });
+  // content rendering in, images loading, the dive's spacer: anything that moves blocks around
+  // changes the page's size — measure again then
+  new ResizeObserver(() => { measure(); request(); }).observe(document.body);
   // the hero's own reveal transition would make the exit lag the scroll — drop it once revealed
   setTimeout(() => [heroCopy, spot].forEach((el) => el && (el.style.transition = 'none')), 1400);
   request();

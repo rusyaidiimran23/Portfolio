@@ -31,3 +31,7 @@ port_backend/app/lighthouse.json
 /*.csv
 /*.gpx
 port_backend/app/uploads/
+
+# parked 3D assets (downloaded CC0 models, not deployed)
+port_frontend/_parked/
+port_frontend/under-the-hood-raw/

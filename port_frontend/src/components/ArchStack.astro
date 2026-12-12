@@ -1,0 +1,328 @@
+---
+// "Under the hood": a project's system architecture as an exploded layer stack, drawn like an
+// engineering exploded view. Four translucent slabs (EDGE → LINK → CORE → PIT WALL) in an
+// orthographic isometric view; the section pins while you scroll and the stack explodes apart
+// layer by layer; packets of data climb the lines between chips in the page's one accent colour.
+// Pure CSS 3D + SVG + GSAP (no WebGL): text stays real, crisp HTML. Data: src/data/architecture.ts.
+// Phones get a flat stacked version; reduced motion gets the exploded view, still.
+import { ARCH, LAYERS } from '../data/architecture';
+
+interface Props { id: string; note?: string; no?: string }
+const { id, note, no = '04' } = Astro.props;
+const arch = ARCH[id];
+const edges = LAYERS.flatMap((L) => arch.layers[L.id].flatMap((n) => (n.to ?? []).map((t) => [n.id, t])));
+---
+{arch && (
+  <section class="ux" aria-labelledby={`ux-h-${id}`} data-edges={JSON.stringify(edges)}>
+    <div class="ux-pin">
+      <header class="ux-head">
+        <span class="ux-no lcd-text" aria-hidden="true">{no}</span>
+        <div>
+          <p class="eyebrow">Telemetry — how it's wired</p>
+          <h2 class="ux-title display" id={`ux-h-${id}`}>Under the hood</h2>
+        </div>
+        <div class="ux-readout lcd" aria-label="Status"><span class="lcd-text">{arch.readout}</span></div>
+      </header>
+
+      <div class="ux-stage">
+        <div class="ux-iso" aria-hidden="false">
+          <i class="ux-floor" aria-hidden="true"></i>
+          {LAYERS.map((L, li) => {
+            const nodes = arch.layers[L.id];
+            return (
+              <div class="ux-slab" data-layer={L.id} style={`--li: ${li}`} role="group" aria-label={`${L.name}: ${L.role}`}>
+                <i class="ux-side s-b" aria-hidden="true"></i><i class="ux-side s-r" aria-hidden="true"></i><i class="ux-side s-t" aria-hidden="true"></i><i class="ux-side s-l" aria-hidden="true"></i>
+                <span class="ux-lname display" aria-hidden="true">{L.name}</span>
+                <span class="ux-lrole mono" aria-hidden="true">{String(li + 1).padStart(2, '0')} · {L.role}</span>
+                {nodes.map((nd, ni) => (
+                  <div class="ux-pt" style={`--x: ${(((ni + 1) / (nodes.length + 1)) * 100).toFixed(2)}%; --y: ${ni % 2 ? 62 : 46}%`}>
+                    <i class="ux-anchor" data-anchor={nd.id} aria-hidden="true"></i>
+                    <button class={`ux-chip${nd.proposed ? ' proposed' : ''}`} type="button" data-node={nd.id} data-tip={nd.tip} aria-label={`${nd.label}${nd.sub ? `, ${nd.sub}` : ''}: ${nd.tip}`}>
+                      <b>{nd.label}</b>{nd.sub && <span class="mono">{nd.sub}</span>}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        <svg class="ux-flow" aria-hidden="true"></svg>
+        <div class="ux-chips"></div>
+        <div class="ux-hud mono" role="tooltip" hidden></div>
+      </div>
+
+      {note && <p class="ux-note">{note}</p>}
+    </div>
+  </section>
+)}
+
+<style>
+  /* pinned: the extra height is the scroll distance the explode plays over */
+  .ux { --acc: var(--c, var(--pink)); position: relative; height: 220svh; margin-top: 2.6rem; }
+  .ux-pin { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 5.6rem 0 1.4rem; }
+
+  .ux-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; }
+  .ux-no { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1; padding: 0.3rem 0.6rem; background: #050507; border: 1px solid #1c1c24; border-radius: 6px; --c: var(--acc); }
+  .ux-head .eyebrow { margin: 0; }
+  .ux-title { margin-top: 0.35rem; font-size: clamp(2rem, 4.4vw, 3.2rem); }
+  .ux-readout { margin-left: auto; padding: 0.5rem 0.9rem; }
+  .ux-readout .lcd-text { --c: var(--green); font-size: clamp(0.8rem, 1.2vw, 1rem); white-space: nowrap; }
+
+  .ux-stage { position: relative; display: grid; place-items: center; min-height: 0; perspective: 2600px; perspective-origin: 50% 40%; }
+
+  /* the stack: no perspective, so it reads as an orthographic, isometric drawing.
+     --rx / --rz (tilt) and each slab's --z (height) are driven by scroll */
+  .ux-iso { --rx: 62deg; --rz: -38deg; --s: 1; position: relative; width: 560px; height: 300px; transform-style: preserve-3d;
+    transform: scale(var(--s)) rotateX(var(--rx)) rotateZ(var(--rz)) translateZ(calc(var(--zc, 0px) * -1)); }
+  .ux-slab { --z: calc(var(--li) * 14px); position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(var(--z));
+    background-color: rgba(18, 18, 25, 0.78);
+    background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 28px 28px; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
+  /* thickness: four side faces folded down from the slab's edges; only the ones facing you render */
+  .ux-side { --t: 14px; position: absolute; backface-visibility: hidden; pointer-events: none;
+    background: linear-gradient(180deg, #1b1b23, #09090c); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .ux-side.s-b { left: 0; right: 0; top: 100%; height: var(--t); transform-origin: 50% 0; transform: rotateX(-90deg);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%), repeating-linear-gradient(90deg, rgba(225, 6, 0, 0.75) 0 14px, rgba(239, 239, 239, 0.75) 14px 28px) top / 100% 3px no-repeat, linear-gradient(180deg, #1d1d25, #0a0a0d); }
+  .ux-side.s-t { left: 0; right: 0; bottom: 100%; height: var(--t); transform-origin: 50% 100%; transform: rotateX(90deg); }
+  .ux-side.s-r { top: 0; bottom: 0; left: 100%; width: var(--t); transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(90deg, #15151c, #08080a); }
+  .ux-side.s-l { top: 0; bottom: 0; left: 0; width: var(--t); transform-origin: 0 50%; transform: rotateY(90deg); backface-visibility: visible; background: linear-gradient(90deg, #121219, #07070a); }
+  /* a soft shadow on the floor under the whole stack */
+  .ux-floor { position: absolute; inset: -12%; transform: translateZ(-46px); background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent); pointer-events: none; }
+  .ux-lname { position: absolute; left: 16px; bottom: 14px; font-size: 1.9rem; line-height: 1; color: rgba(243, 243, 245, 0.85); }
+  .ux-lrole { position: absolute; left: 18px; bottom: 50px; font-size: 0.6rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); }
+
+  .ux-pt { position: absolute; left: var(--x); top: var(--y); transform-style: preserve-3d; }
+  .ux-anchor { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); background: #0b0b10; }
+  /* chips stand up from their anchor and face the viewer: undo the stack's rotation */
+  /* chips live in a flat overlay above the stack (always crisp, never sliced by a slab); JS pins each to its anchor */
+  .ux-chips { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .ux-chips .ux-chip { pointer-events: auto; will-change: transform; }
+  .ux-chips .ux-chip::after { display: none; }
+  .ux-chip { position: absolute; left: 0; top: 0;
+    display: grid; gap: 0.15rem; padding: 0.45rem 0.7rem 0.5rem; text-align: left; white-space: nowrap; cursor: pointer;
+    color: var(--ink); background: #0c0c11; border: 1px solid #2a2a33; border-left: 2px solid rgba(255, 255, 255, 0.35);
+    font: inherit; opacity: var(--chip, 1); transition: border-color 0.2s, background 0.2s; }
+  .ux-chip::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 16px; background: rgba(255, 255, 255, 0.35); }
+  .ux-chip b { font: italic 800 0.82rem/1.1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
+  .ux-chip span { font-size: 0.58rem; letter-spacing: 0.08em; color: var(--muted); }
+  .ux-chip:hover, .ux-chip:focus-visible, .ux-chip.on { outline: none; border-color: color-mix(in srgb, var(--acc) 60%, #2a2a33); border-left-color: var(--acc); background: #101016; }
+  .ux-chip.proposed { border-style: dashed; border-left-style: dashed; opacity: calc(var(--chip, 1) * 0.55); }
+  .ux-chip.proposed::after { background: none; border-left: 1px dashed rgba(255, 255, 255, 0.35); }
+
+  /* the data flow, drawn in screen space over the stack */
+  .ux-flow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .ux-flow :global(line) { stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; opacity: var(--chip, 1); }
+  /* collapsed: only the top layer's name shows, the rest appear as the stack opens */
+  .ux-slab:not(:last-child) :is(.ux-lname, .ux-lrole) { opacity: var(--chip, 1); }
+  .ux-flow :global(line.lit) { stroke: color-mix(in srgb, var(--acc) 55%, transparent); }
+  .ux-flow :global(polyline.lead) { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; opacity: var(--chip, 1); }
+  .ux-flow :global(circle) { fill: var(--acc); filter: drop-shadow(0 0 4px var(--acc)); }
+
+  .ux-hud { position: absolute; z-index: 5; max-width: 260px; padding: 0.55rem 0.75rem; font-size: 0.68rem; line-height: 1.45; color: #d6d6de;
+    background: rgba(8, 8, 11, 0.94); border: 1px solid #2a2a33; border-top: 2px solid var(--acc); pointer-events: none; }
+  .ux-hud[hidden] { display: none; }
+  .ux-hud :global(b) { display: block; margin-bottom: 0.15rem; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--acc); }
+
+  .ux-note { max-width: 70ch; margin: 0.6rem 0 0; font-size: 0.9rem; line-height: 1.5; color: #a5a5b2; }
+
+  /* reduced motion: the exploded view, still, no pinning */
+  .ux.still { height: auto; }
+  .ux.still .ux-pin { position: static; height: auto; min-height: 0; padding-top: 0; }
+  .ux.still .ux-stage { height: 640px; }
+
+  /* phones: a flat, stacked version — layers top to bottom with arrows, no 3D, no pin */
+  @media (max-width: 767px) {
+    .ux { height: auto; }
+    .ux-pin { position: static; height: auto; padding: 0; display: block; }
+    .ux-readout { margin-left: 0; width: 100%; overflow-x: auto; }
+    .ux-stage { display: block; margin-top: 1.2rem; }
+    .ux-iso { width: auto; height: auto; transform: none; display: flex; flex-direction: column; gap: 1.8rem; }
+    .ux-slab { position: relative; inset: auto; transform: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 2.6rem 0.9rem 1.1rem; }
+    .ux-slab:not(:last-child)::after { content: '↓'; position: absolute; left: 50%; bottom: -1.55rem; transform: translateX(-50%); font-family: var(--mono); color: var(--acc); }
+    .ux-lname { left: 0.9rem; top: 0.7rem; bottom: auto; font-size: 1.1rem; }
+    .ux-lrole { left: auto; right: 0.9rem; top: 0.95rem; bottom: auto; }
+    .ux-pt { position: static; }
+    .ux-anchor, .ux-flow, .ux-side, .ux-floor { display: none; }
+    .ux-chip { position: relative; transform: none; white-space: normal; }
+    .ux-chip::after { display: none; }
+  }
+</style>
+
+<script>
+  // Drives the explode from scroll (GSAP ScrollTrigger, loaded only when the section is near),
+  // keeps the SVG lines glued to the chips, runs the packets, and shows the HUD tooltip.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = () => matchMedia('(max-width: 767px)').matches;
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+  const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+
+  document.querySelectorAll<HTMLElement>('.ux').forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('.ux-stage')!;
+    const iso = root.querySelector<HTMLElement>('.ux-iso')!;
+    const slabs = [...root.querySelectorAll<HTMLElement>('.ux-slab')];
+    const svg = root.querySelector<SVGSVGElement>('.ux-flow')!;
+    const hud = root.querySelector<HTMLElement>('.ux-hud')!;
+    const edges: [string, string][] = JSON.parse(root.dataset.edges ?? '[]');
+    const anchor = (id: string) => root.querySelector<HTMLElement>(`[data-anchor="${id}"]`);
+    const NS = 'http://www.w3.org/2000/svg';
+
+    // one line + one packet per edge
+    const flows = edges.map(([a, b], k) => {
+      const line = document.createElementNS(NS, 'line'); svg.appendChild(line);
+      const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('r', '2.6'); svg.appendChild(dot);
+      return { a: anchor(a)!, b: anchor(b)!, line, dot, off: (k * 0.37) % 1, ax: 0, ay: 0, bx: 0, by: 0 };
+    });
+
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('.ux-chip')];
+    const homes = chips.map((c) => c.parentElement!);
+    const layer = root.querySelector<HTMLElement>('.ux-chips')!;
+    const chipAnchor = chips.map((c) => anchor(c.dataset.node!)!);
+    let flat = false;
+    // callouts: chips sit in two columns beside the stack (like an exploded-view drawing), each joined
+    // to its anchor by a leader line; per side they're pushed apart so nothing ever overlaps
+    const leads = chips.map(() => { const l = document.createElementNS(NS, 'polyline'); l.setAttribute('class', 'lead'); svg.insertBefore(l, svg.firstChild); return l; });
+    const chipLayer = chips.map((c) => c.closest('.ux-slab')?.getAttribute('data-layer') ?? homes[chips.indexOf(c)].closest('.ux-slab')!.getAttribute('data-layer'));
+    const placeChips = () => {
+      const want = !phone();
+      if (want !== flat) { flat = want; chips.forEach((c, i) => (flat ? layer : homes[i]).appendChild(c)); }
+      if (!flat) { chips.forEach((c) => (c.style.transform = '')); leads.forEach((l) => l.setAttribute('points', '')); return; }
+      // read everything first
+      const o = stage.getBoundingClientRect();
+      const at = chipAnchor.map((a) => { const r = a.getBoundingClientRect(); return { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }; });
+      const sz = chips.map((c) => ({ w: c.offsetWidth, h: c.offsetHeight }));
+      const box = slabs.map((sl) => sl.getBoundingClientRect());
+      const left = Math.min(...box.map((r) => r.left)) - o.left, right = Math.max(...box.map((r) => r.right)) - o.left;
+      // side: within each layer, the left half of its chips (by anchor x) go left, the rest right
+      const side: ('L' | 'R')[] = [];
+      const byLayer = new Map<string, number[]>();
+      chips.forEach((_, i) => { const k = chipLayer[i]!; if (!byLayer.has(k)) byLayer.set(k, []); byLayer.get(k)!.push(i); });
+      byLayer.forEach((ids) => { ids.sort((a, b) => at[a].x - at[b].x); ids.forEach((i, j) => (side[i] = j < Math.ceil(ids.length / 2) ? 'L' : 'R')); });
+      const GAPX = 34, PAD = 8, y = at.map((a, i) => a.y - sz[i].h / 2);
+      (['L', 'R'] as const).forEach((sd) => {
+        const ids = chips.map((_, i) => i).filter((i) => side[i] === sd).sort((a, b) => y[a] - y[b]);
+        for (let k = 1; k < ids.length; k++) { const prev = ids[k - 1], cur = ids[k]; y[cur] = Math.max(y[cur], y[prev] + sz[prev].h + PAD); }
+        const over = ids.length ? y[ids[ids.length - 1]] + sz[ids[ids.length - 1]].h - o.height : 0;   // keep the column on screen
+        if (over > 0) ids.forEach((i) => (y[i] -= over));
+      });
+      // then write
+      chips.forEach((c, i) => {
+        const x = side[i] === 'L' ? Math.max(0, left - GAPX - sz[i].w) : Math.min(o.width - sz[i].w, right + GAPX);
+        c.style.transform = `translate(${x.toFixed(1)}px, ${y[i].toFixed(1)}px)`;
+        const ex = side[i] === 'L' ? x + sz[i].w : x, ey = y[i] + sz[i].h / 2;
+        const mx = side[i] === 'L' ? ex + 14 : ex - 14;
+        leads[i].setAttribute('points', `${ex},${ey} ${mx},${ey} ${at[i].x.toFixed(1)},${at[i].y.toFixed(1)}`);
+      });
+    };
+    // explode state: 0 = one collapsed block, 1 = fully exploded
+    let p = reduce ? 1 : 0;
+    // cursor tilt: the stack leans a few degrees toward the pointer so you can feel its depth
+    const tilt = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
+    let tiltRaf = 0;
+    const tiltStep = () => {
+      tilt.x += (aim.x - tilt.x) * 0.12; tilt.y += (aim.y - tilt.y) * 0.12;
+      apply();
+      tiltRaf = Math.abs(aim.x - tilt.x) + Math.abs(aim.y - tilt.y) > 0.002 ? requestAnimationFrame(tiltStep) : 0;
+    };
+    if (!reduce && matchMedia('(pointer: fine)').matches) {
+      stage.addEventListener('pointermove', (e) => {
+        const r = stage.getBoundingClientRect();
+        aim.x = ((e.clientX - r.left) / r.width - 0.5) * 2; aim.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltStep);
+      });
+      stage.addEventListener('pointerleave', () => { aim.x = 0; aim.y = 0; if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltStep); });
+    }
+    const GAP0 = 14, GAP = 96;
+    const fit = () => {
+      if (phone()) { iso.style.removeProperty('--s'); return; }
+      const r = stage.getBoundingClientRect();
+      iso.style.setProperty('--s', String(Math.min(1, r.width / 840, r.height / 640)));
+    };
+    const apply = () => {
+      if (phone()) { placeChips(); return; }
+      iso.style.setProperty('--rx', `${62 - 10 * ease(p) + tilt.y * 4}deg`);
+      iso.style.setProperty('--rz', `${-38 - 7 * ease(p) + tilt.x * 6}deg`);
+      // chips arrive once the stack has started to open
+      root.style.setProperty('--chip', String(clamp01((p - 0.2) / 0.35)));
+      // layer by layer: each slab lifts a little after the one below it
+      let top = 0;
+      slabs.forEach((s, li) => {
+        const k = ease(clamp01((p - li * 0.1) / 0.6));
+        const z = li * (GAP0 + (GAP - GAP0) * k); top = z;
+        s.style.setProperty('--z', `${z}px`);
+      });
+      iso.style.setProperty('--zc', `${top / 2}px`);
+      measure();
+    };
+    // read every anchor's position once, then write the lines (no read/write interleaving)
+    const measure = () => {
+      if (phone()) { placeChips(); return; }
+      const o = stage.getBoundingClientRect();
+      const pts = flows.map((f) => [f.a.getBoundingClientRect(), f.b.getBoundingClientRect()]);
+      flows.forEach((f, k) => {
+        const [ra, rb] = pts[k];
+        f.ax = ra.left + ra.width / 2 - o.left; f.ay = ra.top + ra.height / 2 - o.top;
+        f.bx = rb.left + rb.width / 2 - o.left; f.by = rb.top + rb.height / 2 - o.top;
+        f.line.setAttribute('x1', String(f.ax)); f.line.setAttribute('y1', String(f.ay));
+        f.line.setAttribute('x2', String(f.bx)); f.line.setAttribute('y2', String(f.by));
+        f.line.classList.toggle('lit', p > 0.75);
+      });
+      placeChips();
+    };
+
+    // packets: only while the section is on screen, exploded, and motion is allowed
+    let visible = false, raf = 0, t0 = performance.now();
+    const tick = (now: number) => {
+      raf = 0;
+      if (!visible || reduce || phone()) return;
+      const show = clamp01((p - 0.7) / 0.2);
+      const t = (now - t0) / 1000;
+      flows.forEach((f) => {
+        const u = (t * 0.32 + f.off) % 1;
+        f.dot.setAttribute('cx', String(f.ax + (f.bx - f.ax) * u));
+        f.dot.setAttribute('cy', String(f.ay + (f.by - f.ay) * u));
+        f.dot.style.opacity = String(show * Math.sin(Math.PI * u));
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!raf && visible && !reduce && !phone()) raf = requestAnimationFrame(tick); };
+
+    // HUD tooltip on hover / focus / tap
+    const showHud = (c: HTMLButtonElement) => {
+      chips.forEach((x) => x.classList.toggle('on', x === c));
+      hud.innerHTML = `<b>${c.querySelector('b')!.textContent}</b>${c.dataset.tip}`;
+      hud.hidden = false;
+      const o = stage.getBoundingClientRect(), r = c.getBoundingClientRect();
+      const left = Math.min(r.right - o.left + 10, o.width - 270), top = Math.max(0, r.top - o.top - 4);
+      hud.style.left = `${Math.max(0, left)}px`; hud.style.top = `${top}px`;
+    };
+    const hideHud = () => { hud.hidden = true; chips.forEach((x) => x.classList.remove('on')); };
+    chips.forEach((c) => {
+      c.addEventListener('pointerenter', () => showHud(c));
+      c.addEventListener('pointerleave', hideHud);
+      c.addEventListener('focus', () => showHud(c));
+      c.addEventListener('blur', hideHud);
+      c.addEventListener('click', () => (c.classList.contains('on') && hud.hidden === false ? hideHud() : showHud(c)));
+    });
+
+    addEventListener('resize', () => { fit(); apply(); }, { passive: true });
+    fit(); apply();
+
+    if (reduce) { root.classList.add('still'); requestAnimationFrame(() => { fit(); apply(); }); return; }
+
+    // load GSAP + ScrollTrigger only when the section is close
+    const io = new IntersectionObserver(async ([en]) => {
+      visible = en.isIntersecting;
+      if (visible) run();
+      if (!visible || root.dataset.st) return;
+      root.dataset.st = '1';
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.create({
+        trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.6,
+        // hold collapsed for the first stretch, explode through the middle, hold exploded at the end
+        onUpdate: (self) => { p = clamp01((self.progress - 0.08) / 0.7); apply(); },
+      });
+    }, { rootMargin: '300px 0px' });
+    io.observe(root);
+  });
+</script>

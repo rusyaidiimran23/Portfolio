@@ -46,13 +46,13 @@ CONTENT = {
             "year": "2026", "category": "Field install", "role": "Project engineering & installation",
             "summary": "Air-quality monitoring for Kuala Lumpur's new financial district, built on "
                        "Kunak Air Pro stations. I took it from proposal to installation on site, "
-                       "and the network is growing: two more stations are coming at the Apple Park.",
+                       "and the network is growing: more stations are proposed for the city park and the rooftop terrace park.",
             "highlights": [
                 "Wrote the technical proposal and method statement for the Kunak Air Pro deployment",
                 "Produced the installation drawings for the MRT Plaza and Raintree Plaza sites",
                 "Ran factory acceptance testing (QA/QC) and the HIRARC risk assessment",
                 "Managed the programme on a Gantt schedule and installed the stations on site",
-                "Expansion underway: two more stations planned at the Apple Park",
+                "Expansion proposed: 1–2 more stations with public LED displays",
             ],
             "stack": ["Kunak Air Pro", "Air quality", "FAT / QA-QC", "HIRARC", "Site drawings"],
             "marquee": "AIR QUALITY MONITORING * KUNAK AIR PRO * TRX KUALA LUMPUR * 2 MORE STATIONS COMING",
@@ -66,12 +66,12 @@ CONTENT = {
                        "collecting continuous meteorological data. I managed the project, programmed "
                        "the logger, and installed and commissioned the station.",
             "highlights": [
-                "Managed the project end to end, coordinating MPOB, suppliers and the site team",
-                "Programmed the Campbell Scientific CR350 datalogger for the station's measurements",
-                "Erected a 3 m tripod with air temperature/RH, wind speed & direction, solar radiation and rain sensors",
-                "Wired power, earthing and lightning protection, then commissioned, trained the site team and reported",
+                "Took the project over with a month to go and prepared the site remotely, about 2,000 km away",
+                "Programmed the Campbell Scientific CR350 to log every 10 minutes and calculate ET on the logger",
+                "Coordinated the anti-climb fence maker, installer and MPOB; installed the station in 2 days on one trip",
+                "Tested every component before shipping, then commissioned the station and trained MPOB's team",
             ],
-            "stack": ["Campbell CR350", "CRBasic", "Met sensors", "Solar power", "Lightning protection"],
+            "stack": ["Campbell CR350", "CRBasic", "CELL220 4G", "LoggerNet", "Solar power"],
             "marquee": "EVAPOTRANSPIRATION STATION * LAHAD DATU, SABAH * MPOB",
         },
         {
@@ -84,9 +84,9 @@ CONTENT = {
                        "ends up on the same map, dashboards and alerts.",
             "highlights": [
                 "Started and built on my own initiative to replace one-off dashboards per project",
-                "Ingests data from multiple, different loggers and sources, including the SenseCAP cloud API for LoRaWAN weather and soil nodes",
+                "Connectors for 5 platforms, including the SenseCAP and Neon APIs, Campbell loggers read over IP, and Bivocom files over FTP",
                 "Designed a logger-agnostic PostgreSQL schema: clients, sites, stations, loggers, sensors, time series",
-                "Dashboard with a station map, live status cards and data tables",
+                "100+ stations across Malaysia on one map, with status cards and data tables; now sold to clients as SaaS",
             ],
             "stack": ["Python", "FastAPI", "PostgreSQL", "SQLAlchemy", "Astro", "LoRaWAN"],
             "marquee": "STARS * MANY LOGGERS + SOURCES * ONE PLATFORM * TELEMETRY, ALERTS & REPORTING",
@@ -100,25 +100,25 @@ CONTENT = {
                        "delivered end to end: from project management and logger configuration "
                        "to the live portal, installation and handover.",
             "highlights": [
-                "Managed the project from start to handover",
-                "Configured the Bivocom loggers to push hourly CSVs over FTP, ingested with de-duplication",
+                "Delivered 3 automatic weather stations for the mine's Department of Environment reporting, first meeting to handover in ~3 months",
+                "Configured Bivocom TG452 loggers (Python on board) to send hourly files over the mobile network by FTP to the client's server, ingested with de-duplication",
                 "Built the portal: network KPIs and site map, per-station charts, wind rose, rainfall reports, AI briefings and exports",
-                "Installed the stations on site and ran testing, commissioning & training (TCT)",
+                "Led the install at a remote site with one installer and one intern, then ran testing, commissioning & training (TCT)",
             ],
-            "stack": ["Bivocom", "FastAPI", "PostgreSQL", "SQLAlchemy", "Leaflet", "Vanilla JS"],
+            "stack": ["Bivocom TG452", "GMX500", "FastAPI", "PostgreSQL", "Leaflet", "Vanilla JS"],
             "marquee": "RAIN + WEATHER STATIONS * PENGKALAN HULU, PERAK * END TO END: LOGGERS, PORTAL, INSTALL",
         },
         {
             "id": "surecam", "tag": "SURECAM", "scene": "camera", "color": "#ff2bd6",
             "title": "SureCam AI — Smart CCTV & Attendance",
             "client": "Surechem", "location": "Malaysia",
-            "year": "", "category": "AI / Vision", "role": "Initiator & computer-vision developer",
-            "summary": "My own initiative: turning ordinary CCTV into a smart camera. Edge AI on "
+            "year": "2025", "category": "AI / Vision", "role": "Initiator & computer-vision developer",
+            "summary": "A proof of concept I started: turning ordinary CCTV into a smart camera. Edge AI on "
                        "NVIDIA Jetson flags fights and weapons for residential and school "
                        "monitoring, and a computer-vision attendance tracker logs who is on site.",
             "highlights": [
-                "Started on my own initiative and built from the ground up",
-                "YOLOv8 pose + object detection for fight and knife detection",
+                "Started SureCam, Surechem's computer-vision brand, on my own initiative (Oct 2025)",
+                "Trained YOLOv8 on ~2,000 labelled images: object detection for weapons, pose for fights",
                 "Attendance tracking with computer vision, straight from the camera feed",
                 "Roughly 2x faster inference on Jetson with FP16, layer fusion and frame skipping, streamed live to a dashboard",
             ],
@@ -128,37 +128,38 @@ CONTENT = {
         {
             "id": "lkm", "tag": "LKM", "scene": "cocoa", "color": "#ff7a1a",
             "title": "Digital Farm Operation & Management",
-            "client": "Lembaga Koko Malaysia", "location": "Malaysia",
-            "year": "2025", "category": "Platform", "role": "System delivery",
-            "summary": "A digital operations system for cocoa farms: harvest yields, tree "
-                       "allocation and IoT soil monitoring in one place.",
+            "client": "Lembaga Koko Malaysia", "location": "Bagan Datuk · Jengka · Kota Kinabalu",
+            "year": "2025–2026", "category": "Platform", "role": "Tree-map digitisation",
+            "summary": "Turning hand-drawn tree-grid surveys into a live map of every tree across "
+                       "200+ cocoa plots on three estates, as part of Lembaga Koko Malaysia's farm platform.",
             "highlights": [
-                "Delivered from requirements and system design through to FAT and installation",
-                "Migrated historical harvest-yield records per block into the new database",
-                "Tree allocation, user management and a redesigned tree map, plus IoT soil monitoring",
+                "Digitised hardcopy tree-grid surveys into a live map of every tree: 200+ plots on 3 estates",
+                "Traced each plot against satellite maps into GeoJSON, stored in the database and loaded live by the map",
+                "Reconciled unclear rows and plots that didn't match the real estate layout",
+                "Part of the team platform for Lembaga Koko Malaysia, built with a senior programmer",
             ],
-            "stack": ["Database design", "Data migration", "IoT soil sensors", "FAT"],
-            "marquee": "COCOA FARM MANAGEMENT * YIELD RECORDS * IOT SOIL MONITORING",
+            "stack": ["GeoJSON", "Satellite mapping", "Database", "Web maps"],
+            "marquee": "COCOA ESTATES * 200+ PLOTS DIGITISED * EVERY TREE ON THE MAP",
         },
         {
             "id": "sic", "lat": 2.7606, "lon": 101.7381,
             "tag": "SIC", "scene": "track", "color": "#ff2a1a",
-            "status": "POC built · SIC considering",
+            "status": "POC run · 2026 Porsche Cup",
             "title": "Asphalt Track Monitoring",
             "client": "Sepang International Circuit", "location": "Sepang, Selangor",
-            "year": "", "category": "Proposal", "role": "Initiator, proposal & proof of concept",
+            "year": "2026", "category": "Proposal", "role": "Initiator, proposal & proof of concept",
             "summary": "My own idea, shaped by how race tracks actually run: monitor the asphalt "
                        "itself alongside air quality and weather, and forecast track conditions. "
-                       "I wrote the proposal and built a proof of concept, and Sepang is "
-                       "seriously considering it.",
+                       "I pitched it to Sepang myself and ran a proof of concept on the "
+                       "scoreboard during the 2026 Porsche Cup.",
             "highlights": [
                 "Initiated the idea and wrote the technical proposal, based on my understanding of race-track operations",
-                "Built a proof of concept to show it working",
+                "Cold-pitched it to Sepang myself, from my own passion for motorsport",
+                "Ran a proof of concept: a Davis Vantage Pro weather station on the scoreboard during the 2026 Porsche Cup",
                 "Track-surface (asphalt) monitoring alongside air quality and on-site weather, with forecasting",
-                "Under serious consideration by Sepang International Circuit",
             ],
-            "stack": ["Asphalt monitoring", "Air quality", "Weather", "Forecasting", "Proof of concept"],
-            "marquee": "SEPANG INTERNATIONAL CIRCUIT * ASPHALT TRACK MONITORING * PROPOSAL + POC * UNDER SERIOUS CONSIDERATION",
+            "stack": ["Apogee IR", "Kunak", "Davis Vantage Pro", "STARS", "Proof of concept"],
+            "marquee": "SEPANG INTERNATIONAL CIRCUIT * ASPHALT TRACK MONITORING * PROPOSAL + POC * 2026 PORSCHE CUP",
         },
     ],
     "social": {

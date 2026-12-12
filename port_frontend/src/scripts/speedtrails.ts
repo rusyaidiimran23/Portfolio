@@ -33,6 +33,15 @@ export function speedTrails() {
     dyAcc += dy; lastY = scrollY; lastT = now;
   }, { passive: true });
 
+  // each colour's fade-out strip is drawn once; a streak is that strip stretched to its length
+  // (no gradient objects built per streak per frame)
+  const strips = new Map(COLORS.map((c) => {
+    const s = document.createElement('canvas'); s.width = 256; s.height = 1;
+    const x = s.getContext('2d')!, gr = x.createLinearGradient(0, 0, 256, 0);
+    gr.addColorStop(0, c); gr.addColorStop(1, 'transparent');
+    x.fillStyle = gr; x.fillRect(0, 0, 256, 1);
+    return [c, s] as const;
+  }));
   let prev = performance.now();
   const frame = (now: number) => {
     requestAnimationFrame(frame);
@@ -52,13 +61,9 @@ export function speedTrails() {
       const len = s.len * (1 + k * 6);
       const alpha = s.a * (0.12 + k * 0.88);
       if (alpha < 0.01 || s.x > W) continue;
-      const grd = g.createLinearGradient(s.x, 0, s.x + len, 0);
-      grd.addColorStop(0, s.c);
-      grd.addColorStop(1, 'transparent');
+      const lw = s.w + k * 1.5;
       g.globalAlpha = alpha;
-      g.strokeStyle = grd;
-      g.lineWidth = s.w + k * 1.5;
-      g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + len, s.y); g.stroke();
+      g.drawImage(strips.get(s.c)!, s.x, s.y - lw / 2, len, lw);
     }
     g.globalAlpha = 1;
   };

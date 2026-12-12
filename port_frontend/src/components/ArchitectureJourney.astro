@@ -1,0 +1,257 @@
+---
+// PARKED: the 3D scroll-journey version of the system map (three.js + GSAP + Lenis). No page uses it right now.
+// To bring it back: import it in src/pages/case/[id].astro as <ArchitectureJourney nodes={d.architecture} note={d.architectureNote} />
+// and move _parked/models back to public/models.
+// The architecture of a case study as a scroll journey (three.js + GSAP ScrollTrigger): the
+// section pins to the screen and scrolling flies the camera through the system in 3D, following
+// a data packet from component to component while big type takes over the left side. It ends by
+// pulling back to show the whole system. 3D lives in src/scripts/journey/.
+// No WebGL or reduced motion: the same content as a plain list.
+// Icons: src/lib/archIcons.ts. Logos: Simple Icons (resolved at build time) or public/logos/.
+import * as si from 'simple-icons';
+import { DEFAULT_ICON } from '../lib/archIcons';
+
+type Kind = 'field' | 'link' | 'cloud' | 'app' | 'people';
+type Node = { label: string; detail?: string; kind: Kind; icon?: string; brand?: string; logos: string[]; specs: string[]; edge?: string };
+interface Props { nodes: Node[]; note?: string }
+const { nodes, note } = Astro.props;
+
+const ZONE: Record<Kind, string> = { field: 'Field', link: 'Telemetry', cloud: 'Cloud', app: 'Screen', people: 'People' };
+const HEX: Record<Kind, string> = { field: '#b6ff2e', link: '#ffb000', cloud: '#00d2be', app: '#ff2bd6', people: '#e8e8ee' };
+
+const lum = (hex: string) => { const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+type Logo = { img?: string; path?: string; title: string; color?: string };
+const logo = (s: string): Logo | null => {
+  if (s.startsWith('/')) return { img: s, title: s.split('/').pop()!.replace(/\.\w+$/, '') };
+  const ic = (si as Record<string, { path: string; title: string; hex: string } | undefined>)['si' + s[0].toUpperCase() + s.slice(1).toLowerCase()];
+  if (!ic) { console.warn(`[case study] no Simple Icons logo called "${s}"`); return null; }
+  return { path: ic.path, title: ic.title, color: lum(ic.hex) < 0.3 ? '#e8e8ee' : `#${ic.hex}` };
+};
+const logosOf = nodes.map((nd) => nd.logos.map(logo).filter((l): l is Logo => !!l));
+const n = nodes.length;
+const nn = (i: number) => String(i + 1).padStart(2, '0');
+const sceneData = nodes.map((nd) => ({ icon: nd.icon ?? DEFAULT_ICON[nd.kind], color: HEX[nd.kind] }));
+---
+<section class="sj" aria-label="System map: how it fits together" style={`--n: ${n}`} data-scene={JSON.stringify(sceneData)}>
+  <div class="sj-pin">
+    <canvas class="sj-canvas" aria-hidden="true"></canvas>
+    <div class="sj-vignette" aria-hidden="true"></div>
+
+    <div class="sj-intro">
+      <p class="eyebrow">System map</p>
+      <h2 class="sj-mega"><span>Follow</span><span>the data</span></h2>
+      <p class="sj-sub mono">{n} stops · {nodes[0].label} → {nodes[n - 1].label}</p>
+      <span class="sj-cue mono" aria-hidden="true"><i></i>Scroll</span>
+    </div>
+
+    <div class="sj-copies">
+      {nodes.map((nd, i) => (
+        <article class="sj-copy" data-i={i} style={`--k: ${HEX[nd.kind]}`}>
+          <span class="sj-num" aria-hidden="true">{nn(i)}</span>
+          <p class="sj-kick mono"><i></i>{nn(i)} / {String(n).padStart(2, '0')} · {ZONE[nd.kind]}{nd.brand && <> · {nd.brand}</>}</p>
+          <h3 class="sj-title">{nd.label}</h3>
+          {nd.detail && <p class="sj-dt">{nd.detail}</p>}
+          {logosOf[i].length > 0 && (
+            <div class="sj-logos">
+              {logosOf[i].map((l) => <span>{l.img ? <img src={l.img} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true" style={`color: ${l.color}`}><path d={l.path} fill="currentColor" /></svg>}{l.title}</span>)}
+            </div>
+          )}
+          {nd.specs.length > 0 && <ul class="sj-specs">{nd.specs.map((s) => <li>{s}</li>)}</ul>}
+          {nd.edge && i < n - 1 && <p class="sj-edge"><span class="mono">Sends to</span><b>{nodes[i + 1].label}</b><em class="mono">{nd.edge}</em></p>}
+        </article>
+      ))}
+      <article class="sj-copy sj-outro" data-i={n}>
+        <p class="sj-kick mono"><i></i>The whole system</p>
+        <h3 class="sj-title">End to end</h3>
+        {note && <p class="sj-dt">{note}</p>}
+      </article>
+    </div>
+
+    <nav class="sj-rail" aria-label="Jump to a stop">
+      <span class="sj-track" aria-hidden="true"><i></i></span>
+      {nodes.map((nd, i) => (
+        <button type="button" data-i={i} style={`--k: ${HEX[nd.kind]}`}><em class="mono">{nn(i)}</em><span>{nd.label}</span></button>
+      ))}
+    </nav>
+    <button class="sj-skip mono" type="button">Skip ↓</button>
+    <div class="sj-bar" aria-hidden="true"><i></i></div>
+  </div>
+</section>
+
+<style>
+  /* full-bleed, and tall: the scroll distance is the journey */
+  .sj { position: relative; width: 100vw; margin: 2.6rem 0 0 calc(50% - 50vw); height: calc(100svh + (var(--n) + 1) * 78svh); background: #050507; }
+  .sj-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .sj-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s; }
+  .sj.ready .sj-canvas { opacity: 1; }
+  .sj-vignette { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(5, 5, 7, 0.92) 0%, rgba(5, 5, 7, 0.55) 30%, transparent 58%), radial-gradient(120% 90% at 60% 50%, transparent 55%, rgba(5, 5, 7, 0.85)); }
+
+  .sj-intro, .sj-copy { position: absolute; left: max(5vw, calc(50vw - 590px)); top: 50%; transform: translateY(-50%); width: min(560px, 44vw); }
+  .sj-intro .eyebrow { margin: 0 0 1.2rem; }
+  .sj-mega { display: grid; margin: 0; font: italic 900 clamp(3rem, 8.5vw, 8.5rem) / 0.86 var(--display); letter-spacing: -0.03em; text-transform: uppercase; color: #fff; }
+  .sj-mega span { display: block; overflow: hidden; }
+  .sj-mega span:last-child { color: transparent; -webkit-text-stroke: 1.5px #fff; }
+  .sj-sub { margin: 1.4rem 0 0; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a9aa6; }
+  .sj-cue { position: absolute; left: 0; top: calc(100% + 3.2rem); display: flex; align-items: center; gap: 0.8rem; font-size: 0.62rem; letter-spacing: 0.3em; text-transform: uppercase; color: #6c6c78; }
+  .sj-cue i { position: relative; width: 1px; height: 46px; background: #2a2a33; overflow: hidden; }
+  .sj-cue i::after { content: ''; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: #fff; animation: cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+  @keyframes cue { to { top: 100%; } }
+
+  .sj-copy { display: grid; gap: 1.1rem; visibility: hidden; }
+  /* Forza card: dark glass panel, stage-colour bar along the bottom, class badge, skewed tags */
+  .sj-copy:not(.sj-outro) { padding: 1.7rem 1.8rem 1.6rem; background: linear-gradient(160deg, rgba(14, 14, 20, 0.6), rgba(6, 6, 9, 0.75)); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.07); box-shadow: inset 2px 0 0 var(--k), -12px 0 40px -24px var(--k), 0 30px 70px -30px rgba(0, 0, 0, 0.8); }
+  .sj-copy.on { visibility: visible; }
+  .sj-num { position: absolute; left: -0.4rem; top: -0.78em; z-index: -1; font: italic 900 clamp(8rem, 19vw, 17rem) / 1 var(--display); letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--k) 40%, transparent); pointer-events: none; }
+  .sj-kick { display: flex; align-items: center; gap: 0.7rem; margin: 0; font-size: 0.68rem; letter-spacing: 0.26em; text-transform: uppercase; color: #a5a5b2; }
+  .sj-kick i { width: 9px; height: 9px; border-radius: 50%; background: var(--k, #fff); box-shadow: 0 0 14px var(--k, #fff); }
+  .sj-title { margin: 0; font: italic 900 clamp(2.4rem, 4.6vw, 4.6rem) / 0.9 var(--display); letter-spacing: -0.03em; text-transform: uppercase; color: #fff; }
+  /* SplitText word masks: room for the italic overhang so letters aren't clipped */
+  .sj-title :global(.w-mask) { padding: 0.04em 0.2em 0.06em 0.02em; margin: -0.04em -0.2em -0.06em -0.02em; }
+  .sj-title :global(.c) { display: inline-block; }
+  .sj-dt { margin: 0; max-width: 36ch; font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; color: #d6d6de; }
+  .sj-logos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .sj-logos span { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.9rem 0.4rem 0.65rem; border-radius: 999px; background: #121218; font: 600 0.75rem var(--display); color: #e8e8ee; }
+  .sj-logos svg, .sj-logos img { width: 15px; height: 15px; object-fit: contain; }
+  .sj-specs { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.6rem; max-width: 520px; }
+  .sj-specs li { padding: 0.7rem 0; border-top: 1px solid #ffffff1a; font: 600 0.9rem / 1.35 var(--display); color: #c9c9d2; }
+  .sj-edge { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.3rem 0 0; }
+  .sj-edge span { font-size: 0.6rem; letter-spacing: 0.22em; text-transform: uppercase; color: #8b8b98; }
+  .sj-edge b { font: italic 800 0.95rem var(--display); text-transform: uppercase; color: #fff; }
+  .sj-edge em { padding: 0.25rem 0.7rem; border-radius: 999px; font-style: normal; font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--k); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); box-shadow: 0 0 14px -4px var(--k); }
+
+  /* the rail: stops down the right edge */
+  .sj-rail { position: absolute; right: max(3vw, calc(50vw - 640px)); top: 50%; transform: translateY(-50%); display: grid; gap: 1.1rem; padding-left: 1.4rem; }
+  .sj-track { position: absolute; left: 0; top: 0.3rem; bottom: 0.3rem; width: 1px; background: #24242d; }
+  .sj-track i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: linear-gradient(#b6ff2e, #ffb000, #00d2be, #ff2bd6, #e8e8ee); transform-origin: top; transform: scaleY(0); }
+  .sj-rail { transition: opacity 0.6s; }
+  .sj.at-end .sj-rail { opacity: 0; pointer-events: none; }
+  .sj-rail button { display: flex; align-items: baseline; gap: 0.6rem; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: #5a5a66; transition: color 0.3s, transform 0.4s cubic-bezier(0.22, 0.9, 0.18, 1); }
+  .sj-rail em { font-style: normal; font-size: 0.6rem; letter-spacing: 0.2em; }
+  .sj-rail span { font: 700 0.72rem var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+  .sj-rail button:hover { color: #d6d6de; }
+  .sj-rail button.on { color: #fff; transform: translateX(-6px); }
+  .sj-rail button.on em { color: var(--k); }
+  .sj-skip { position: absolute; right: max(3vw, calc(50vw - 640px)); bottom: 2.2rem; padding: 0.55rem 1.1rem; border-radius: 999px; border: 1px solid #2a2a33; background: rgba(5, 5, 7, 0.6); color: #a5a5b2; font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; }
+  .sj-skip:hover { color: #fff; border-color: #fff; }
+  .sj-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #15151c; }
+  .sj-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b6ff2e, #ffb000, #00d2be, #ff2bd6, #e8e8ee); transform-origin: left; transform: scaleX(0); }
+
+  @media (max-width: 760px) {
+    .sj { height: calc(100svh + (var(--n) + 1) * 85svh); }
+    .sj-vignette { background: linear-gradient(0deg, rgba(5, 5, 7, 0.96) 0%, rgba(5, 5, 7, 0.7) 38%, transparent 62%); }
+    .sj-intro, .sj-copy { left: 6vw; right: 6vw; width: auto; top: auto; bottom: 4.5rem; transform: none; }
+    .sj-copy { gap: 0.7rem; }
+    .sj-num { font-size: 7rem; top: -0.55em; right: 0; left: auto; }
+    .sj-title { font-size: 2.6rem; }
+    .sj-specs { grid-template-columns: 1fr; }
+    .sj-specs li { padding: 0.45rem 0; font-size: 0.82rem; }
+    .sj-dt { font-size: 0.95rem; }
+    .sj-cue { display: none; }
+    .sj-rail { display: none; }
+    .sj-skip { bottom: auto; top: 1.1rem; right: 1rem; }
+    .sj-copy:not(.sj-outro) { padding: 1.1rem 1.1rem 1rem; }
+      }
+
+  /* no WebGL / reduced motion: a plain stacked list */
+  .sj.flat { height: auto; width: auto; margin-left: 0; border: 1px solid #16161d; }
+  .sj.flat .sj-pin { position: static; height: auto; padding: 2rem 1.6rem; display: grid; gap: 2.4rem; }
+  .sj.flat :is(.sj-canvas, .sj-vignette, .sj-rail, .sj-skip, .sj-bar, .sj-cue) { display: none; }
+  .sj.flat :is(.sj-intro, .sj-copy) { position: relative; inset: auto; transform: none; width: auto; visibility: visible; }
+  .sj.flat .sj-copies { display: grid; gap: 3rem; }
+  .sj.flat .sj-mega { font-size: clamp(2.2rem, 6vw, 4rem); }
+  .sj.flat .sj-num { font-size: 7rem; }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { SplitText } from 'gsap/SplitText';
+  import Lenis from 'lenis';
+  import type { Journey } from '../scripts/journey/scene';
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  // Lenis: inertial smooth scrolling, driven by GSAP's ticker so ScrollTrigger stays in lockstep
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion && document.querySelector('.sj')) {
+    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  const LOOK = 'night' as const;
+
+  document.querySelectorAll<HTMLElement>('.sj').forEach((root) => {
+    const data = JSON.parse(root.dataset.scene ?? '[]') as { icon: string; color: string }[];
+    const n = data.length;
+    const canvas = root.querySelector<HTMLCanvasElement>('.sj-canvas')!;
+    const pin = root.querySelector<HTMLElement>('.sj-pin')!;
+    const intro = root.querySelector<HTMLElement>('.sj-intro')!;
+    const copies = [...root.querySelectorAll<HTMLElement>('.sj-copy')];
+    const railBtns = [...root.querySelectorAll<HTMLButtonElement>('.sj-rail button')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+    if (reduce || !gl) { root.classList.add('flat'); return; }
+
+    root.classList.add(`look-${LOOK}`);
+    // GSAP SplitText: titles split into masked characters that rise in
+    root.querySelectorAll<HTMLElement>('.sj-title').forEach((h) => { SplitText.create(h, { type: 'words,chars', mask: 'words', wordsClass: 'w', charsClass: 'c' }); });
+
+    // which block of copy is showing: -1 intro, 0..n-1 a stop, n the outro
+    let shown = -2;
+    const blockFor = (t: number) => (t < 0.72 ? -1 : t > n + 0.45 ? n : Math.max(0, Math.min(n - 1, Math.round(t - 1 + 0.08))));
+    const showBlock = (b: number) => {
+      if (b === shown) return;
+      const prev = shown; shown = b;
+      const out = prev === -1 ? intro : copies[prev];
+      if (out) gsap.to(out, { autoAlpha: 0, y: -30, duration: 0.35, ease: 'power2.in', overwrite: true, onComplete: () => { if (shown !== prev) out.classList.remove('on'); } });
+      const el = b === -1 ? intro : copies[b];
+      el.classList.add('on');
+      gsap.killTweensOf(el);
+      gsap.set(el, { autoAlpha: 1, y: 0 });
+      const tl = gsap.timeline({ delay: 0.15 });
+      const chars = el.querySelectorAll('.c');
+      const rest = [...el.children].filter((c) => !c.classList.contains('sj-title') && !c.classList.contains('sj-num') && !c.classList.contains('sj-mega'));
+      if (chars.length) tl.fromTo(chars, { yPercent: 110, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: 0.018 }, 0);
+      const num = el.querySelector('.sj-num');
+      if (num) tl.fromTo(num, { autoAlpha: 0, scale: 1.25, x: 60 }, { autoAlpha: 1, scale: 1, x: 0, duration: 1.3, ease: 'expo.out' }, 0);
+      tl.fromTo(rest, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07 }, 0.12);
+      railBtns.forEach((r, j) => r.classList.toggle('on', j === b));
+      root.classList.toggle('at-end', b === n);
+    };
+    copies.forEach((c) => gsap.set(c, { autoAlpha: 0 }));
+    showBlock(-1);
+
+    let journey: Journey | null = null;
+    let t = 0;
+    const bar = root.querySelector('.sj-bar i'), track = root.querySelector('.sj-track i');
+    const st = ScrollTrigger.create({
+      trigger: root, start: 'top top', end: 'bottom bottom',
+      onUpdate: (self) => {
+        t = self.progress * (n + 1);
+        journey?.setProgress(t);
+        showBlock(blockFor(t));
+        gsap.set(bar, { scaleX: self.progress });
+        gsap.set(track, { scaleY: Math.max(0, Math.min(1, (t - 1) / Math.max(1, n - 1))) });
+      },
+    });
+
+    // jump to a stop / past the section
+    const scrollToT = (tt: number) => window.scrollTo({ top: st.start + (tt / (n + 1)) * (st.end - st.start), behavior: 'smooth' });
+    railBtns.forEach((b, i) => b.addEventListener('click', () => scrollToT(i + 1.15)));
+    root.querySelector('.sj-skip')!.addEventListener('click', () => window.scrollTo({ top: st.end + innerHeight * 0.6, behavior: 'smooth' }));
+
+    // load the 3D only when the section is close; render only while it's on screen
+    const io = new IntersectionObserver(async ([en]) => {
+      if (journey) { journey.setActive(en.isIntersecting); return; }
+      if (!en.isIntersecting) return;
+      const { createJourney } = await import('../scripts/journey/scene');
+      journey = createJourney(pin, canvas, data, LOOK);
+      journey.setProgress(t);
+      journey.setActive(true);
+      requestAnimationFrame(() => root.classList.add('ready'));
+      new ResizeObserver(() => journey?.resize()).observe(pin);
+    }, { rootMargin: '400px 0px' });
+    io.observe(root);
+  });
+</script>

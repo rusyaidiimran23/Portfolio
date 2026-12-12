@@ -1,66 +1,80 @@
 ---
-# Case study for SIC. Everything below is a template: replace the "✏️" notes with your own
-# words (aim for ~400 words in total), then set draft: false.
-lede: "My own idea, shaped by how race tracks actually run: monitor the asphalt itself alongside air quality and weather, and forecast track conditions."
-# The diagram at the top, left to right. kind: field | link | cloud | app | people
+lede: "Sent out to do sales, I cold-pitched the one place I knew inside out: a weather, track-surface and air-quality system for Sepang International Circuit, with a proof of concept on the scoreboard during the 2026 Porsche Cup."
+# The diagram shows the full system I proposed; the POC was the first piece of it.
 architecture:
-  - label: "Track & weather sensors"
-    detail: "✏️ model / brand"
+  - label: "Weather stations"
     kind: field
-  - label: "Logger"
-    detail: "✏️ model / brand"
+    icon: weather
+    brand: "Kunak"
+    detail: "On the scoreboard towers"
+    specs: ["Temperature · RH · wind · rain", "On-site forecast"]
+  - label: "Track sensors"
     kind: field
-  - label: "Telemetry link"
-    detail: "✏️ model / brand"
+    icon: sensor
+    brand: "Apogee"
+    detail: "Infrared, over the track"
+    specs: ["Asphalt surface temperature", "Non-contact: nothing on the racing line"]
+  - label: "Air-quality station"
+    kind: field
+    icon: particles
+    brand: "Kunak"
+    detail: "At the grandstand"
+    specs: ["Particulates & gases", "For spectators, marshals and staff"]
+    edge: "solar powered"
+  - label: "4G + radio"
     kind: link
-  - label: "Server + forecasting"
-    detail: "✏️ model / brand"
-    kind: cloud
-  - label: "Race control dashboard"
-    detail: "✏️ model / brand"
+    icon: cell
+    detail: "No mains needed"
+    specs: ["Every unit off-grid on solar"]
+  - label: "STARS"
     kind: app
-architectureNote: "✏️ One line on how data moves through it, e.g. readings every 10 minutes over 4G."
-# Headline numbers for the results strip (leave empty to hide it)
+    icon: dashboard
+    detail: "My platform, one dashboard"
+    specs: ["Weather, track and air data together"]
+  - label: "Race control"
+    kind: people
+    icon: people
+    detail: "Sees it live"
+    specs: ["Track temperature", "Air quality", "On-site forecast"]
+architectureNote: "The full proposal: three kinds of sensors around the circuit, all solar powered, sending over 4G and radio into one STARS dashboard for race control. The proof of concept was one Davis Vantage Pro weather station on the scoreboard, read on its own tablet display."
 results:
-  - value: "✏️ 3"
-    label: "stations installed"
-  - value: "✏️ 99%"
-    label: "data availability"
-draft: true
+  - value: "3"
+    label: "sensing systems proposed"
+  - value: "1"
+    label: "POC station on the scoreboard"
+  - value: "2026"
+    label: "Porsche Cup POC"
+draft: false
 ---
 
 ## Overview
 
-My own idea, shaped by how race tracks actually run: monitor the asphalt itself alongside air quality and weather, and forecast track conditions. I wrote the proposal and built a proof of concept, and Sepang is seriously considering it.
-
-> ✏️ **What** (about 60 words): who the client is, what they needed, where it is, and when it ran.
+Sepang International Circuit hosts MotoGP and the Porsche Cup, but conditions on the circuit change fast. I proposed a system that measures them where they matter: the weather around the circuit, the temperature of the asphalt itself, and the air quality for the people in the stands. In 2026 I ran a proof of concept on the scoreboard during the Porsche Cup.
 
 ## The challenge
 
-> ✏️ **Why** (about 80 words): what problem were they trying to solve? What made it hard:
-> the site, the weather, power, access, deadlines, budget, data quality?
+This one didn't start with a client. I was asked to do sales, with no leads and no idea where to start. Cold sales is hard for an engineer, so I went where I could at least talk shop: a race track. Motorsport is my passion, so I knew what race control and teams care about, like how hot the track is and when the next storm will hit.
+
+The hard part was getting taken seriously as a walk-in. A proposal document alone wasn't going to do it. Sepang needed to see something working on their own circuit.
 
 ## My role
 
 **Initiator, proposal & proof of concept**
 
-> ✏️ About 40 words: what you personally owned, who you worked with, and the decisions you made.
+The idea was mine from the start. I approached Sepang myself, wrote the technical proposal, chose the hardware and planned where each unit would go. Then I set up the proof of concept on the scoreboard and took it down again after the event.
 
 ## How it works
 
-- Initiated the idea and wrote the technical proposal, based on my understanding of race-track operations
-- Built a proof of concept to show it working
-- Track-surface (asphalt) monitoring alongside air quality and on-site weather, with forecasting
-- Under serious consideration by Sepang International Circuit
+The proposal combines three systems. Kunak weather stations on the scoreboard towers measure the conditions and give an on-site forecast. Apogee infrared sensors point at the track and read the asphalt temperature without touching the racing line. A Kunak air-quality station at the grandstand covers the spectators, marshals and staff.
 
-> ✏️ **How** (about 120 words): walk through the diagram above. Why this hardware and these
-> links? How is it powered and protected? How does the data get from the field to the screen?
+Every unit runs on solar, so nothing needs mains power. They send their readings over 4G and radio into STARS, the platform I built, so race control sees track temperature, air quality and the forecast on one screen.
+
+For the proof of concept I kept it simple: one Davis Vantage Pro weather station on the scoreboard, with a tablet display showing the live readings.
 
 ## What went wrong, and what I learned
 
-> ✏️ About 60 words: one real problem on site or in the code, and how you fixed it.
+Cold-pitching felt like the wrong job for me, but it taught me to pitch what I know. Because I understood how a race weekend runs, I could talk about track temperature and rain timing in race control's terms instead of reading out a spec sheet. It's what got a station onto their scoreboard.
 
 ## Results
 
-> ✏️ About 40 words: what's live now, the numbers in the strip above, and what the client does
-> with the data.
+The proof of concept ran on the scoreboard during the 2026 Porsche Cup, giving live weather readings at the circuit, and was uninstalled after the event. The full system, with infrared track sensors, air quality and one dashboard, is written up and ready as a proposal.

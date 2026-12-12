@@ -1,69 +1,74 @@
 ---
-# Case study for MPOB. Everything below is a template: replace the "✏️" notes with your own
-# words (aim for ~400 words in total), then set draft: false.
-lede: "An evapotranspiration (ET) station at MPOB's palm-oil research site in Sabah, collecting continuous meteorological data."
-# The diagram at the top, left to right. kind: field | link | cloud | app | people
+lede: "An evapotranspiration station for oil palm research in Lahad Datu, Sabah: taken over with a month to go, prepared from 2,000 km away, and installed in two days on a single trip."
 architecture:
   - label: "Sensors"
-    detail: "✏️ model / brand"
     kind: field
+    icon: weather
+    detail: "Weather & radiation"
+    specs: ["Air temperature · RH · pressure", "Wind speed & direction", "Solar radiation", "Rainfall"]
+    edge: "every 10 min"
   - label: "Datalogger"
-    detail: "✏️ model / brand"
     kind: field
-  - label: "Telemetry link"
-    detail: "✏️ model / brand"
+    icon: logger
+    brand: "Campbell Scientific"
+    detail: "CR350, calculates ET on the logger"
+    specs: ["Programmed in CRBasic", "3 m tripod", "Solar + 40 Ah battery", "6 × 6 m anti-climb fenced plot"]
+  - label: "Cellular link"
     kind: link
-  - label: "Server / cloud"
-    detail: "✏️ model / brand"
-    kind: cloud
-  - label: "Dashboard & reports"
-    detail: "✏️ model / brand"
+    icon: cell
+    brand: "Campbell Scientific"
+    detail: "CELL220 4G modem"
+    specs: ["M2M SIM card", "Remote collection + OTA access"]
+  - label: "LoggerNet"
     kind: app
-  - label: "Client team"
-    detail: "✏️ model / brand"
+    icon: dashboard
+    brand: "Campbell Scientific"
+    detail: "Desktop data collection"
+    specs: ["Downloads the 10-minute tables", "No cloud: the data lives on the CR350"]
+  - label: "MPOB"
     kind: people
-architectureNote: "✏️ One line on how data moves through it, e.g. readings every 10 minutes over 4G."
-# Headline numbers for the results strip (leave empty to hide it)
+    icon: people
+    detail: "Oil palm research"
+    specs: ["ET: how much water oil palms lose"]
+architectureNote: "The CR350 logs the weather every 10 minutes and calculates evapotranspiration on the logger itself. MPOB collects the data remotely over 4G with LoggerNet on their desktop."
 results:
-  - value: "✏️ 3"
-    label: "stations installed"
-  - value: "✏️ 99%"
-    label: "data availability"
-draft: true
+  - value: "1 mo"
+    label: "takeover to handover"
+  - value: "2 days"
+    label: "station install on site"
+  - value: "~2,000 km"
+    label: "site prepared remotely"
+  - value: "10 min"
+    label: "logging interval"
+draft: false
 ---
 
 ## Overview
 
-An evapotranspiration (ET) station at MPOB's palm-oil research site in Sabah, collecting continuous meteorological data. I managed the project, programmed the logger, and installed and commissioned the station.
-
-> ✏️ **What** (about 60 words): who the client is, what they needed, where it is, and when it ran.
+The Malaysian Palm Oil Board (MPOB) wanted an evapotranspiration (ET) station at its research site in Lahad Datu, Sabah. ET is the water lost from the ground and the plants to the air. MPOB uses it to study how much water oil palms lose. The station went in during May 2026. It logs the weather every 10 minutes and works out ET on the spot.
 
 ## The challenge
 
-> ✏️ **Why** (about 80 words): what problem were they trying to solve? What made it hard:
-> the site, the weather, power, access, deadlines, budget, data quality?
+The proposal was a colleague's. When I took the project over in May, only the station hardware had been procured. Nothing else was in place: no site preparation, no fence, no installation plan. I had about a month to get all of it ready.
+
+The site is in Sabah, about 2,000 km from our office in Kuala Lumpur, so everything had to be arranged remotely. That meant coordinating an anti-climb fence manufacturer, the installer and general workers on site, and MPOB themselves. The company also didn't want a return trip. The four days on site had to go right the first time.
 
 ## My role
 
 **Project management, logger programming & installation**
 
-> ✏️ About 40 words: what you personally owned, who you worked with, and the decisions you made.
+I planned the project from the handover onwards and coordinated two to three parties at a time. Before anything shipped to Lahad Datu, I checked and tested every component in our office. On site I led a team of two, plus four general workers who put up the fence. I installed and commissioned the station myself, then trained MPOB's team.
 
 ## How it works
 
-- Managed the project end to end, coordinating MPOB, suppliers and the site team
-- Programmed the Campbell Scientific CR350 datalogger for the station's measurements
-- Erected a 3 m tripod with air temperature/RH, wind speed & direction, solar radiation and rain sensors
-- Wired power, earthing and lightning protection, then commissioned, trained the site team and reported
+The station is a Campbell Scientific CR350 datalogger on a 3 m tripod. It measures air temperature, humidity and pressure, wind speed and direction, solar radiation and rainfall. I programmed the CR350 in CRBasic to log every 10 minutes and calculate ET on the logger, so there's no server or cloud in between. The data stays on the logger until MPOB collects it.
 
-> ✏️ **How** (about 120 words): walk through the diagram above. Why this hardware and these
-> links? How is it powered and protected? How does the data get from the field to the screen?
+A CELL220 4G modem with an M2M SIM card lets MPOB download the data remotely with LoggerNet on their desktop. A solar panel and a 40 Ah battery keep it running off-grid. The station sits in the middle of a 6 × 6 m plot on gravel, inside a 1.8 m anti-climb fence with a small gate and barbed wire.
 
 ## What went wrong, and what I learned
 
-> ✏️ About 60 words: one real problem on site or in the code, and how you fixed it.
+A few months after handover, the logger started recording gibberish. Driving back out to Lahad Datu wasn't practical, so I restarted the logger over the air through the 4G link, and it went back to normal. What I learned: remote access isn't a nice-to-have on a site this far away. It turned a potential flight to Sabah into a fix from my desk.
 
 ## Results
 
-> ✏️ About 40 words: what's live now, the numbers in the strip above, and what the client does
-> with the data.
+The station is live and logging. Because I tested everything in the office first and settled every detail with the fence maker, installer and MPOB beforehand, the station itself took just two days to install, not counting the fence. We finished in one trip, with no return visit. Everything from takeover to handover happened within the month. MPOB now has continuous ET data for its oil palm research.
